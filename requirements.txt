@@ -1,0 +1,19 @@
+# Core
+SQLAlchemy>=2.0.30,<3
+networkx>=3.2,<4
+sqlglot>=25.0
+
+# Web UI
+fastapi>=0.110
+uvicorn[standard]>=0.29
+pydantic>=2.6
+
+# LLM (DeepSeek V4 Flash speaks the OpenAI Chat Completions API)
+openai>=1.30
+python-dotenv>=1.0
+
+# PostgreSQL driver -- not needed for SQLite / BIRD / Spider
+psycopg[binary]>=3.1 ; platform_system != "Emscripten"
+
+# Tests
+pytest>=8.0

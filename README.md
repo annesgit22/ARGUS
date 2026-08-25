@@ -1,0 +1,478 @@
+# ARGUS
+
+**Agentic Self-Exploring Database Intelligence for Autonomous Query Generation**
+
+Text-to-SQL systems assume a schema that is fully documented and does not change.
+Real databases are neither. ARGUS explores an undocumented database on its own,
+records what it learns as testable hypotheses, reuses that knowledge on later
+questions, and revises it only when the database contradicts it.
+
+Works on **SQLite** (which is how BIRD and Spider ship) and **PostgreSQL**.
+SQL generation uses **DeepSeek V4 Flash** through its OpenAI-compatible API.
+
+---
+
+## What is built
+
+This repository implements the deterministic half of the system in full, plus a
+web interface over all of it. The deterministic agents need no API key and are
+fully reproducible.
+
+| Agent | Kind | Status |
+|---|---|---|
+| Database exploration | Deterministic | Complete |
+| Schema graph & memory | Deterministic | Complete |
+| Schema drift detection | Deterministic | Complete |
+| Schema-RAG retrieval | Deterministic (BM25 + graph) | Complete |
+| Orchestrator / pipeline | Deterministic | Complete |
+| SQL generation | LLM | Complete — needs an API key |
+| Validation & self-correction | Hybrid | Complete |
+| Reasoning & decision trace | Hybrid | Complete |
+
+187 tests, all passing:
+
+```bash
+pytest tests/ -q
+```
+
+---
+
+## Quick start
+
+```bash
+pip install -r requirements.txt
+
+# Optional: enable SQL generation
+cp .env.example .env        # then paste your DEEPSEEK_API_KEY
+
+# Build a small undocumented database to try it against
+python -m argus demo --path demo_sales.sqlite
+
+python -m argus explore demo_sales.sqlite   # see what it discovers
+python run.py                               # web UI at http://127.0.0.1:8000
+```
+
+Without an API key, exploration, the schema graph, persistent memory, drift
+detection, and the whole UI still work. Only SQL generation is disabled, and the
+interface says so.
+
+---
+
+## The problem, concretely
+
+Give ARGUS a database whose foreign keys were never declared:
+
+```sql
+CREATE TABLE customers   (customer_id INTEGER PRIMARY KEY, customer_name TEXT, ...);
+CREATE TABLE orders      (order_id INTEGER PRIMARY KEY, customer_id INTEGER, ...);
+CREATE TABLE order_items (line_id INTEGER PRIMARY KEY, order_id INTEGER, product_id INTEGER, ...);
+CREATE TABLE employees   (employee_id INTEGER PRIMARY KEY, manager_id INTEGER, region_code TEXT, ...);
+```
+
+Nothing tells the system how these connect. It works it out:
+
+```
+$ python -m argus explore demo_sales.sqlite
+
+sales  (sqlite)
+  6 tables, 23 columns, 55 rows
+  explored in 0.04s, fingerprint 6bef347bfded7e2ad54f2814b7b72a10
+  34 hypotheses written to memory
+
+RELATIONSHIPS  (0 declared, 5 inferred)
+  employees.region_code->regions.region_code                 [inferred 0.98]
+  order_items.order_id->orders.order_id                      [inferred 0.78]
+  order_items.product_id->products.product_id                [inferred 0.78]
+  orders.customer_id->customers.customer_id                  [inferred 0.78]
+  employees.manager_id->employees.employee_id                [inferred 0.66]
+```
+
+All five, including the self-reference. No false positives.
+
+---
+
+## How relationship discovery works
+
+This is the algorithm the rest of the system rests on, so it is worth
+understanding.
+
+### 1. Narrow the candidates
+
+A column can only be on the **referenced** side of a foreign key if it is
+effectively unique — declared unique, a single-column primary key, or measured
+to have exactly one distinct value per non-null row. Candidate pairs are then
+filtered on type compatibility and on domain size: a child column with more
+distinct values than its candidate parent cannot possibly be contained in it.
+
+### 2. Measure inclusion
+
+For each surviving pair, ARGUS samples distinct values from both columns and
+computes the **inclusion coefficient** — the fraction of the child's distinct
+values that appear in the parent's. Values are normalised first, so `1`, `1.0`,
+and `"007"` all compare equal; this is what lets it match an integer key in one
+table against the same key stored as text in another.
+
+### 3. Correct for coincidence — the part that matters
+
+Inclusion alone produces garbage, and this is the failure mode most naive
+implementations ship with. A surrogate primary key numbered 1..8 contains *any*
+small set of integers in that range. Two unrelated tables that both number their
+rows from 1 look like a perfect foreign key.
+
+So ARGUS measures the **density** of the parent's value domain. Where the parent
+is a dense integer sequence — every surrogate key ever — a full inclusion is
+arithmetic, not evidence, and its weight is halved. Where the parent holds text
+codes, sparse identifiers, or UUIDs, values genuinely do not collide by accident
+and inclusion is scored at face value.
+
+That single correction is the difference between:
+
+```
+employees.manager_id -> customers.customer_id      conf 0.66   ← wrong, but scored high
+```
+
+and:
+
+```
+employees.manager_id -> employees.employee_id      conf 0.66   ← right
+```
+
+### 4. Weigh the naming evidence
+
+When inclusion is discounted, names decide. Identifiers are tokenised
+(`customerID` → `customer, id`), singularised (`customers` → `customer`), and
+scored against the parent table and column. The scoring turns on *distinguishing*
+tokens — what is left after stripping generic key words. In `manager_id` the
+signal is "manager", not "id"; two tables that both call their key `id` tell you
+nothing at all, and are scored accordingly.
+
+A hierarchy vocabulary (`manager`, `parent`, `supervisor`, `predecessor`, …)
+recognises self-references, which is how `employees.manager_id` finds its way
+back to `employees.employee_id`.
+
+### 5. Score, then prune
+
+```
+confidence = 0.45 × (inclusion × coincidence_factor)
+           + 0.42 × name_similarity
+           + 0.08 × parent_uniqueness
+           + 0.05 × type_compatibility
+```
+
+with penalties for a child column that is its own table's surrogate primary key
+(it was generated locally, not borrowed — unless the names match exactly, as in a
+1:1 extension table), for tiny child domains, and for sampled rather than exhaustive
+comparisons. Only the best parent per child column survives, and when `A.x → B.y`
+and `B.y → A.x` both pass, only the stronger direction is kept.
+
+Every threshold in this pipeline is configurable through `.env`.
+
+### Measured results
+
+Against four faithful replicas of real Spider schemas — `concert_singer`,
+`pets_1`, `network_1`, `employee_hire` — built **without** foreign key
+declarations and scored against the declarations Spider actually ships:
+
+```
+$ python -m argus bench discovery /path/to/spider
+
+spider: relationship discovery over 4 database(s)
+  precision 1.000   recall 1.000   f1 1.000
+  tp=12  fp=0  fn=0
+```
+
+`network_1` is the adversarial one: its key column is called `ID` and the columns
+referencing it are `student_id`, `friend_id`, and `liked_id`. There is no exact
+name match to lean on, and all the values are integers.
+
+---
+
+## Persistent schema memory
+
+Everything the explorer derives is written to a local SQLite store as a
+**hypothesis**: a statement, its evidence, a confidence, and a status.
+
+```
+proposed  → inferred from evidence, never yet exercised by a query
+confirmed → a query that relied on it executed successfully
+refuted   → queries that relied on it failed, twice, in ways that implicate it
+stale     → the schema changed underneath it; it must be re-derived
+```
+
+Confidence moves with use. A successful query nudges the hypotheses it depended
+on upward; a `no such column` failure nudges them down. A **syntax error or a
+timeout changes nothing** — those say the SQL was wrong, not that the schema
+knowledge was. A belief only flips to `refuted` after failing twice, because one
+failed query is weak evidence.
+
+Re-exploring never silently downgrades a confirmed belief.
+
+The second time you connect to the same database, exploration is skipped
+entirely and knowledge is read back from memory.
+
+---
+
+## Drift detection
+
+Persistent memory is only safe if the system notices when the database moves.
+Before *every* question, ARGUS reads the catalog — not the data — and hashes each
+table's structure.
+
+Row counts and cell values are deliberately excluded from the fingerprint, so
+ordinary inserts never read as drift. Added or dropped tables, added, dropped,
+retyped, or re-keyed columns all do.
+
+When drift is found, only the hypotheses touching changed objects are marked
+stale. Knowledge about untouched tables survives. Additive changes (a new column,
+a new table) invalidate nothing.
+
+```
+$ python -m argus drift demo_sales.sqlite
+Schema drift detected: 1 table(s) dropped, 1 column(s) added.
+  dropped tables: regions
+  added columns: orders.discount
+  4 hypotheses marked stale
+```
+
+The check costs milliseconds; a full re-exploration costs seconds to minutes.
+That asymmetry is the point.
+
+---
+
+## Schema-RAG retrieval
+
+Large schemas do not fit in a prompt. For each question ARGUS picks the slice
+that question needs:
+
+1. **Lexical scoring** — BM25 over each table's name, its column names, and a
+   sample of its low-cardinality values. Values matter more than they look: a
+   question about "Europe" only finds the `regions` table because `region_name`
+   contains that string.
+2. **Graph expansion** — the top-scoring tables are seeds, and the relationship
+   graph pulls in whatever a query would have to join *through*. A question about
+   customers and products retrieves `orders` and `order_items` without ever
+   naming them.
+
+The default path is fully deterministic and works offline, which is what makes
+benchmark runs reproducible. An embedding backend can be layered on top.
+
+---
+
+## Safety: retrieval-only, enforced three times
+
+ARGUS never modifies the database it explores, and this is not left to the model
+to respect.
+
+1. **Connection** — SQLite is opened with the `mode=ro` URI flag; PostgreSQL
+   sessions run in `READ ONLY` transactions.
+2. **Parser** — every statement is parsed with `sqlglot` and rejected unless it
+   is a single SELECT. This catches writes hidden inside CTEs, statement
+   stacking (`SELECT 1; DROP TABLE x`), and `PRAGMA` / `ATTACH`.
+3. **Execution** — a row cap and a wall-clock timeout bound every query.
+
+Ask it to drop a table and it will decline, and the table will still be there:
+
+```
+FAILED: Statement contains a non-read-only operation (DROP). ARGUS is retrieval-only.
+```
+
+---
+
+## The query pipeline
+
+```
+drift_check ──→ retrieve ──→ generate ──→ reflect ──→ end
+                    │
+                    └── (no tables matched) ──→ end
+```
+
+Implemented as an explicit state graph in `argus/pipeline.py`. Nodes have the
+LangGraph signature (`state -> partial state`), so porting onto
+`langgraph.graph.StateGraph` is a matter of registering the same callables — but
+the built-in runner has no heavyweight dependency and every run is deterministic
+and inspectable. A node that raises does not crash the run; it is recorded on the
+trace and the run stops with a partial result.
+
+`generate` contains the self-correction loop: the query is executed, and on
+failure the database's own error message is fed back with a targeted repair hint
+(a `no such column` error gets the actual column list; a timeout gets advice
+about missing join conditions). Bounded by `ARGUS_MAX_CORRECTION_ATTEMPTS`.
+
+`reflect` closes the learning loop, confirming or refuting the hypotheses the
+query actually leaned on.
+
+---
+
+## The web interface
+
+`python run.py` → http://127.0.0.1:8000
+
+- **Ask** — question in, SQL out, with the result table, the reasoning, the join
+  path, the assumptions, a confidence score, and the full decision trace.
+- **Schema** — every table and column with row counts, distinct counts, null
+  fractions, and example values. Click any discovered relationship to see the
+  evidence behind it: inclusion percentage, name match, parent uniqueness, and a
+  plain-English justification.
+- **Graph** — the relationship graph. Solid edges are declared, dashed edges
+  inferred, thickness is confidence. Drag nodes, pan, zoom.
+- **Memory** — every hypothesis with its status, confidence, and confirmation
+  count, plus the query history.
+- **Pipeline** — the agent graph and the latest drift report.
+
+Exploration runs on a background thread and reports progress, so a large database
+does not freeze the page.
+
+---
+
+## Benchmarks
+
+### Schema discovery (no API key needed)
+
+```bash
+python -m argus bench discovery /path/to/spider --out reports/spider.json
+python -m argus bench discovery /path/to/bird   --out reports/bird.json
+```
+
+The explorer runs in **blind mode**: it ignores the foreign keys the benchmark
+declares and derives everything from values and names, then is scored against
+those declarations. Hiding them is what turns the benchmark into ground truth
+rather than an answer sheet.
+
+Add `--directed` to require the child/parent orientation to match, not just the
+column pair.
+
+### Execution accuracy (needs an API key)
+
+```bash
+python -m argus bench execution /path/to/bird --limit 100 --out reports/bird_exec.json
+```
+
+Runs the generated query and the gold query and compares result sets, tolerant of
+column and row order. Questions are grouped by database so each one is explored
+once and its knowledge reused across all of its questions — which is the whole
+point of persistent memory, and what keeps a run affordable.
+
+BIRD's `evidence` field is passed as a hint by default; `--no-evidence` turns
+that off.
+
+### Expected layouts
+
+```
+spider/                          bird/
+  database/<db_id>/<db_id>.sqlite  dev_databases/<db_id>/<db_id>.sqlite
+  dev.json                         dev.json
+  tables.json  (ignored)           database_description/  (ignored)
+```
+
+`tables.json` and BIRD's column descriptions are ignored on purpose. ARGUS
+derives the schema itself; that is the claim being tested.
+
+---
+
+## Command reference
+
+```bash
+python -m argus serve [--host H] [--port P]      # web UI
+python -m argus explore <db> [-v]                # explore and report
+python -m argus ask <db> "question"              # answer one question
+python -m argus drift <db> [--dry-run]           # check for schema drift
+python -m argus memory [<db>]                    # inspect persistent memory
+python -m argus bench discovery <root>           # score relationship discovery
+python -m argus bench execution <root>           # score execution accuracy
+python -m argus demo --path <file>               # build a sample database
+```
+
+Add `--json` to any command for machine-readable output.
+
+Connection targets can be a path to a `.sqlite` file or a full URL:
+
+```bash
+python -m argus explore ./spider/database/concert_singer/concert_singer.sqlite
+python -m argus explore "postgresql://user:pass@localhost:5432/warehouse"
+```
+
+---
+
+## Layout
+
+```
+argus/
+  config.py              settings, all overridable from .env
+  models.py              typed schema/hypothesis/drift representations
+  db.py                  connections, the read-only guard, safe execution
+  pipeline.py            the state-graph runner
+  orchestrator.py        wires the agents together; connect() and ask()
+  cli.py                 command-line interface
+  agents/
+    naming.py            identifier tokenising and name-match scoring
+    explorer.py          catalog introspection, profiling, FK inference
+    schema_graph.py      NetworkX graph, join paths, neighbourhood expansion
+    memory.py            persistent hypothesis store
+    drift.py             structural fingerprinting and diffing
+    retriever.py         Schema-RAG
+    llm.py               DeepSeek client
+    generator.py         SQL generation and self-correction
+  benchmarks/
+    loader.py            BIRD and Spider loading
+    evaluate.py          discovery scoring and execution accuracy
+  web/
+    app.py               FastAPI backend
+    static/index.html    the interface, single self-contained file
+tests/
+  fixtures.py            the sales test database, with and without FKs
+  spider_fixtures.py     replicas of four real Spider schemas
+  test_argus.py          187 tests
+```
+
+---
+
+## Configuration
+
+Every threshold is an environment variable; see `.env.example`. The ones worth
+knowing:
+
+| Variable | Default | What it does |
+|---|---|---|
+| `ARGUS_MIN_INCLUSION` | `0.85` | Minimum value-overlap to consider a pair at all |
+| `ARGUS_MIN_FK_CONFIDENCE` | `0.55` | Minimum score to record a relationship |
+| `ARGUS_DISTINCT_SAMPLE_LIMIT` | `5000` | Distinct values sampled per column |
+| `ARGUS_FULL_SCAN_ROW_LIMIT` | `200000` | Above this, tables are profiled from a sample |
+| `ARGUS_MAX_CORRECTION_ATTEMPTS` | `3` | Self-correction budget per question |
+| `ARGUS_QUERY_TIMEOUT` | `30` | Wall-clock seconds per query |
+
+Raising `ARGUS_MIN_FK_CONFIDENCE` trades recall for precision; on a database with
+unconventional naming, lowering it toward `0.5` recovers more relationships at
+the cost of some false ones. The UI shows confidence on every edge either way.
+
+---
+
+## Known limitations
+
+- **Composite foreign keys** are discovered one column at a time, not as a unit.
+  A two-column key appears as two separate relationships.
+- **Orientation** cannot always be recovered from values alone. When both columns
+  are unique, naming decides; where naming is silent, the direction is a guess,
+  which is why discovery is scored undirected by default.
+- **Very wide tables** (hundreds of columns) generate a large candidate space.
+  The name filter keeps this tractable, but a database with no naming convention
+  at all and hundreds of integer columns will be slow.
+- **Schema-RAG uses lexical matching**, not embeddings. This is deliberate — it is
+  reproducible and needs no model — but a question phrased entirely in synonyms
+  of the schema's vocabulary will retrieve poorly.
+- **PostgreSQL introspection covers the `public` schema only.**
+
+---
+
+## Team
+
+Abraham Thomas Edakkara (U2303014) · Amrith Saras (U2303035) ·
+Annabel Marianne Victor (U2303050) · Ayyappadas S (U2303067)
+
+Guide: Mr. Sebin Jose
+
+## References
+
+- AutoGen — https://arxiv.org/abs/2308.08155
+- Survey of Text-to-SQL in the Era of LLMs (Liu et al.) — https://arxiv.org/abs/2408.05109
+- MAC-SQL — https://arxiv.org/abs/2312.11242
+- Self-Correction Survey (Pan et al.) — https://arxiv.org/abs/2308.03188

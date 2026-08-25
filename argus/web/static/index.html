@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARGUS</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%230e1116' stroke='%234c9aff' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%234c9aff'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#0e1116; --panel:#161b22; --panel-2:#1c222b; --line:#2a323d;
+  --text:#e6edf3; --muted:#8b97a6; --accent:#4c9aff; --accent-2:#7ee787;
+  --warn:#e3b341; --danger:#f85149; --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);
+  font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+a{color:var(--accent)}
+header{display:flex;align-items:center;gap:14px;padding:12px 20px;
+  border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:20}
+.logo{font-weight:700;letter-spacing:3px;font-size:17px}
+.logo span{color:var(--accent)}
+.sub{color:var(--muted);font-size:12px;flex:1}
+.badge{font-size:11px;padding:3px 9px;border-radius:20px;border:1px solid var(--line);
+  background:var(--panel-2);color:var(--muted);white-space:nowrap}
+.badge.on{color:var(--accent-2);border-color:#2c5a37}
+.badge.off{color:var(--warn);border-color:#5a4a1e}
+
+.bar{display:flex;gap:8px;align-items:center;padding:12px 20px;
+  border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+input[type=text],textarea,select{background:var(--bg);color:var(--text);
+  border:1px solid var(--line);border-radius:6px;padding:8px 11px;font-size:13px;font-family:inherit}
+input[type=text]:focus,textarea:focus{outline:none;border-color:var(--accent)}
+#target{flex:1;min-width:280px;font-family:var(--mono);font-size:12px}
+button{background:var(--accent);color:#06101f;border:0;border-radius:6px;
+  padding:8px 15px;font-size:13px;font-weight:600;cursor:pointer}
+button:hover{filter:brightness(1.12)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.ghost{background:transparent;color:var(--muted);border:1px solid var(--line);font-weight:500}
+button.ghost:hover{color:var(--text);border-color:var(--accent)}
+label.check{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px;cursor:pointer}
+
+.progress{height:3px;background:var(--panel-2)}
+.progress > div{height:100%;width:0;background:var(--accent);transition:width .3s}
+
+nav{display:flex;gap:2px;padding:0 20px;border-bottom:1px solid var(--line);background:var(--panel)}
+nav button{background:none;color:var(--muted);border:0;border-bottom:2px solid transparent;
+  border-radius:0;padding:10px 15px;font-weight:500}
+nav button.active{color:var(--text);border-bottom-color:var(--accent)}
+
+main{padding:20px;max-width:1400px;margin:0 auto}
+.view{display:none}.view.active{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:9px;
+  padding:16px 18px;margin-bottom:16px}
+.card h3{margin:0 0 12px;font-size:13px;text-transform:uppercase;letter-spacing:.9px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.stat{background:var(--panel-2);border:1px solid var(--line);border-radius:7px;padding:11px 13px}
+.stat b{display:block;font-size:22px;font-weight:600}
+.stat small{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.6px}
+
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;color:var(--muted);font-weight:600;font-size:11px;
+  text-transform:uppercase;letter-spacing:.6px;padding:7px 9px;border-bottom:1px solid var(--line)}
+td{padding:7px 9px;border-bottom:1px solid #212832;vertical-align:top}
+tbody tr:hover{background:var(--panel-2)}
+.scroll{overflow:auto;max-height:460px;border:1px solid var(--line);border-radius:7px}
+code,pre{font-family:var(--mono)}
+pre{background:var(--bg);border:1px solid var(--line);border-radius:7px;
+  padding:13px;overflow:auto;font-size:12.5px;margin:0;white-space:pre-wrap;word-break:break-word}
+.mono{font-family:var(--mono);font-size:12px}
+.muted{color:var(--muted)}
+.pill{display:inline-block;font-size:10.5px;padding:2px 7px;border-radius:20px;
+  border:1px solid var(--line);background:var(--panel-2);color:var(--muted);margin-right:4px}
+.pill.good{color:var(--accent-2);border-color:#2c5a37}
+.pill.warn{color:var(--warn);border-color:#5a4a1e}
+.pill.bad{color:var(--danger);border-color:#5a2422}
+.pill.info{color:var(--accent);border-color:#274b7d}
+.err{background:#2b1618;border:1px solid #5a2422;color:#ffb4ae;
+  padding:11px 13px;border-radius:7px;font-size:13px}
+.ok{background:#12251a;border:1px solid #2c5a37;color:#a8e6b8;
+  padding:11px 13px;border-radius:7px;font-size:13px}
+.conf{display:inline-block;height:5px;width:70px;background:var(--panel-2);
+  border-radius:3px;overflow:hidden;vertical-align:middle;margin-right:7px}
+.conf > i{display:block;height:100%;background:var(--accent)}
+details{border:1px solid var(--line);border-radius:7px;margin-bottom:8px;background:var(--panel-2)}
+details summary{cursor:pointer;padding:9px 13px;font-weight:600;font-size:13px;list-style:none}
+details summary::-webkit-details-marker{display:none}
+details summary::before{content:"▸ ";color:var(--muted)}
+details[open] summary::before{content:"▾ "}
+details .body{padding:0 13px 12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.chips button{background:var(--panel-2);color:var(--muted);border:1px solid var(--line);
+  font-weight:400;font-size:12px;padding:5px 11px;border-radius:20px}
+.chips button:hover{color:var(--text);border-color:var(--accent)}
+#askBox{width:100%;min-height:74px;resize:vertical;font-size:14px}
+svg{display:block;width:100%;height:520px;background:var(--bg);
+  border:1px solid var(--line);border-radius:7px;cursor:grab}
+svg:active{cursor:grabbing}
+.node-label{font-size:11px;fill:var(--text);pointer-events:none;font-family:var(--mono)}
+.edge-label{font-size:9px;fill:var(--muted);pointer-events:none;font-family:var(--mono)}
+.row{display:flex;gap:16px;flex-wrap:wrap}
+.row > *{flex:1;min-width:300px}
+.filters{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.trace{list-style:none;padding:0;margin:0}
+.trace li{padding:7px 11px;border-left:2px solid var(--line);margin-bottom:5px;background:var(--panel-2)}
+.trace li.fail{border-left-color:var(--danger)}
+.trace li.pass{border-left-color:var(--accent-2)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">A<span>R</span>GUS</div>
+  <div class="sub">Agentic Self-Exploring Database Intelligence</div>
+  <span class="badge" id="dbBadge">no database</span>
+  <span class="badge" id="llmBadge">llm</span>
+</header>
+
+<div class="bar">
+  <input type="text" id="target" spellcheck="false"
+     placeholder="/path/to/database.sqlite  or  postgresql://user:pass@host/dbname">
+  <label class="check"><input type="checkbox" id="force"> re-explore</label>
+  <button id="connectBtn">Connect &amp; Explore</button>
+  <button class="ghost" id="driftBtn">Check drift</button>
+  <span class="muted mono" id="jobMsg" style="font-size:12px"></span>
+</div>
+<div class="progress"><div id="progressBar"></div></div>
+
+<nav>
+  <button class="active" data-view="ask">Ask</button>
+  <button data-view="schema">Schema</button>
+  <button data-view="graph">Graph</button>
+  <button data-view="memory">Memory</button>
+  <button data-view="pipeline">Pipeline</button>
+</nav>
+
+<main>
+  <!-- ---------------------------------------------------------------- ASK -->
+  <section class="view active" id="view-ask">
+    <div class="card">
+      <h3>Ask a question</h3>
+      <textarea id="askBox" placeholder="Which customers placed more than 3 orders in the last 30 days?"></textarea>
+      <div style="display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap">
+        <button id="askBtn">Generate SQL</button>
+        <label class="check">tables in context
+          <input type="text" id="maxTables" value="8" style="width:52px;padding:5px 8px"></label>
+        <span class="muted" style="font-size:12px" id="askStatus"></span>
+      </div>
+      <div class="chips" id="suggestions"></div>
+    </div>
+    <div id="answer"></div>
+  </section>
+
+  <!-- ------------------------------------------------------------- SCHEMA -->
+  <section class="view" id="view-schema">
+    <div id="schemaStats" class="grid" style="margin-bottom:16px"></div>
+    <div class="row">
+      <div class="card">
+        <h3>Tables</h3>
+        <div id="tableList"></div>
+      </div>
+      <div class="card">
+        <h3>Discovered relationships</h3>
+        <div class="scroll"><table>
+          <thead><tr><th>Relationship</th><th>Source</th><th>Confidence</th></tr></thead>
+          <tbody id="relBody"></tbody></table></div>
+        <p class="muted" style="font-size:12px;margin:10px 0 0">
+          Click a row for the evidence behind it.</p>
+        <div id="relEvidence"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- -------------------------------------------------------------- GRAPH -->
+  <section class="view" id="view-graph">
+    <div class="card">
+      <h3>Schema graph</h3>
+      <p class="muted" style="font-size:12px;margin:-4px 0 12px">
+        Nodes are tables, sized by row count. Solid edges are declared foreign keys;
+        dashed edges were inferred, with thickness showing confidence.
+        Drag a node to rearrange, drag the background to pan, scroll to zoom.</p>
+      <svg id="graphSvg"></svg>
+      <div id="graphInfo" style="margin-top:12px"></div>
+    </div>
+  </section>
+
+  <!-- ------------------------------------------------------------- MEMORY -->
+  <section class="view" id="view-memory">
+    <div id="memStats" class="grid" style="margin-bottom:16px"></div>
+    <div class="card">
+      <h3>Hypotheses</h3>
+      <div class="filters">
+        <select id="filterKind"><option value="">all kinds</option></select>
+        <select id="filterStatus"><option value="">all statuses</option></select>
+        <span class="muted" style="font-size:12px" id="hypCount"></span>
+      </div>
+      <div class="scroll"><table>
+        <thead><tr><th>Subject</th><th>Kind</th><th>Status</th>
+          <th>Confidence</th><th>+/-</th><th>Evidence</th></tr></thead>
+        <tbody id="hypBody"></tbody></table></div>
+    </div>
+    <div class="card">
+      <h3>Query history</h3>
+      <div class="scroll" style="max-height:300px"><table>
+        <thead><tr><th>Question</th><th>Result</th><th>SQL</th><th>When</th></tr></thead>
+        <tbody id="logBody"></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- ----------------------------------------------------------- PIPELINE -->
+  <section class="view" id="view-pipeline">
+    <div class="card">
+      <h3>Agent pipeline</h3>
+      <div id="pipelineView"></div>
+    </div>
+    <div class="card">
+      <h3>Latest drift check</h3>
+      <div id="driftView" class="muted">Press &ldquo;Check drift&rdquo; above.</div>
+    </div>
+  </section>
+</main>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g,
+  c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num = (n) => (n ?? 0).toLocaleString();
+
+let STATE = { connected:false, graph:null, knowledge:null, schema:null };
+
+async function api(path, opts) {
+  const res = await fetch(path, Object.assign({headers:{"Content-Type":"application/json"}}, opts||{}));
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.detail || res.statusText);
+  return body;
+}
+
+/* ------------------------------------------------------------------ tabs */
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button").forEach(x => x.classList.remove("active"));
+  document.querySelectorAll(".view").forEach(x => x.classList.remove("active"));
+  b.classList.add("active");
+  $("view-" + b.dataset.view).classList.add("active");
+  if (b.dataset.view === "graph" && STATE.graph) drawGraph(STATE.graph);
+});
+
+/* --------------------------------------------------------------- connect */
+$("connectBtn").onclick = async () => {
+  const target = $("target").value.trim();
+  if (!target) { alert("Enter a database path or URL."); return; }
+  $("connectBtn").disabled = true;
+  try {
+    await api("/api/connect", {method:"POST",
+      body: JSON.stringify({target, force_explore: $("force").checked})});
+    poll();
+  } catch (e) { $("jobMsg").textContent = e.message; $("connectBtn").disabled = false; }
+};
+
+async function poll() {
+  try {
+    const job = await api("/api/progress");
+    $("jobMsg").textContent = job.error || job.message || "";
+    $("jobMsg").style.color = job.error ? "var(--danger)" : "var(--muted)";
+    $("progressBar").style.width = (100 * (job.fraction || 0)) + "%";
+    if (job.running) { setTimeout(poll, 400); return; }
+    $("connectBtn").disabled = false;
+    if (!job.error) await refresh();
+  } catch (e) { $("jobMsg").textContent = e.message; $("connectBtn").disabled = false; }
+}
+
+async function refresh() {
+  const st = await api("/api/status");
+  STATE.connected = st.connected;
+  $("dbBadge").textContent = st.connected ? `${st.database_id} · ${st.dialect}` : "no database";
+  $("dbBadge").className = "badge " + (st.connected ? "on" : "");
+  $("llmBadge").textContent = st.llm_available ? st.llm_model : "no API key — SQL generation off";
+  $("llmBadge").className = "badge " + (st.llm_available ? "on" : "off");
+  if (!st.connected) return;
+
+  STATE.schema = await api("/api/schema");
+  STATE.graph = await api("/api/graph");
+  STATE.knowledge = await api("/api/knowledge");
+  renderSchema(); renderMemory(); renderPipeline(); renderSuggestions();
+  if ($("view-graph").classList.contains("active")) drawGraph(STATE.graph);
+}
+
+/* ---------------------------------------------------------------- schema */
+function renderSchema() {
+  const s = STATE.schema, k = STATE.knowledge.snapshot || {};
+  $("schemaStats").innerHTML = [
+    ["Tables", s.table_count], ["Columns", s.column_count],
+    ["Rows", k.row_total ?? 0], ["Relationships", s.relationship_count],
+    ["Declared", k.declared_relationships ?? 0], ["Inferred", k.inferred_relationships ?? 0],
+    ["Explore time", (s.duration_seconds ?? 0).toFixed(2) + "s"],
+  ].map(([l, v]) => `<div class="stat"><b>${typeof v === "number" ? num(v) : esc(v)}</b><small>${l}</small></div>`).join("");
+
+  $("tableList").innerHTML = s.tables.map(t => `
+    <details><summary>${esc(t.name)}
+      <span class="muted" style="font-weight:400">· ${num(t.row_count)} rows · ${t.columns.length} cols</span></summary>
+      <div class="body"><table>
+        <thead><tr><th>Column</th><th>Type</th><th>Distinct</th><th>Null</th><th>Examples</th></tr></thead>
+        <tbody>${t.columns.map(c => `<tr>
+          <td class="mono">${esc(c.name)}${c.is_primary_key ? ' <span class="pill info">PK</span>' :
+             c.is_unique ? ' <span class="pill">UQ</span>' : ""}</td>
+          <td class="mono muted">${esc(c.data_type)}</td>
+          <td class="mono">${num(c.distinct_count)}${c.distinct_is_exact ? "" : "+"}</td>
+          <td class="mono muted">${(100 * (c.null_fraction || 0)).toFixed(0)}%</td>
+          <td class="mono muted" style="max-width:280px">${esc((c.example_values || []).slice(0, 3).join(", "))}</td>
+        </tr>`).join("")}</tbody></table></div></details>`).join("");
+
+  $("relBody").innerHTML = s.relationships.map(r => `
+    <tr style="cursor:pointer" onclick="showEvidence('${esc(r.key)}')">
+      <td class="mono">${esc(r.child_table)}.${esc(r.child_column)} →
+        ${esc(r.parent_table)}.${esc(r.parent_column)}</td>
+      <td>${r.declared ? '<span class="pill good">declared</span>' : '<span class="pill warn">inferred</span>'}</td>
+      <td><span class="conf"><i style="width:${(100 * r.confidence).toFixed(0)}%"></i></span>
+        <span class="mono">${r.confidence.toFixed(2)}</span></td>
+    </tr>`).join("") || '<tr><td colspan="3" class="muted">None found.</td></tr>';
+}
+
+window.showEvidence = async function (key) {
+  try {
+    const d = await api("/api/relationship?key=" + encodeURIComponent(key));
+    const r = d.relationship;
+    $("relEvidence").innerHTML = `<div class="card" style="margin:12px 0 0">
+      <h3>${esc(r.key)}</h3>
+      <div class="grid" style="margin-bottom:10px">
+        <div class="stat"><b>${r.confidence.toFixed(2)}</b><small>Confidence</small></div>
+        <div class="stat"><b>${r.inclusion == null ? "—" : (100 * r.inclusion).toFixed(0) + "%"}</b><small>Value inclusion</small></div>
+        <div class="stat"><b>${r.name_similarity == null ? "—" : r.name_similarity.toFixed(2)}</b><small>Name match</small></div>
+        <div class="stat"><b>${r.parent_uniqueness == null ? "—" : r.parent_uniqueness.toFixed(2)}</b><small>Parent uniqueness</small></div>
+      </div>
+      <div>${(r.sources || []).map(s => `<span class="pill info">${esc(s)}</span>`).join("")}
+        ${r.sampled ? '<span class="pill warn">from sample</span>' : ""}</div>
+      <p style="margin:10px 0 0">${esc(r.notes)}</p></div>`;
+  } catch (e) { $("relEvidence").innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+};
+
+/* ----------------------------------------------------------------- graph */
+const SVG_NS = "http://www.w3.org/2000/svg";
+const el = (tag, attrs) => {
+  const node = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) node.setAttribute(k, v);
+  return node;
+};
+
+function drawGraph(g) {
+  const svg = $("graphSvg");
+  const W = svg.clientWidth || 1000, H = 520;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.innerHTML = "";
+  if (!g.nodes.length) return;
+
+  /* Each disconnected group gets its own column of the canvas, so two
+     unrelated clusters do not pile on top of each other. */
+  const groupOf = {};
+  g.components.forEach((c, i) => c.forEach(name => groupOf[name] = i));
+  const groups = Math.max(1, g.components.length);
+
+  const maxRows = Math.max(1, ...g.nodes.map(n => n.row_count));
+  // A fixed pseudo-random seed keeps the layout stable across redraws.
+  let seed = 7;
+  const rand = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+
+  const nodes = g.nodes.map((n, i) => {
+    const gi = groupOf[n.id] ?? 0;
+    const cx = W * (gi + 0.5) / groups;
+    return {
+      ...n,
+      r: 14 + 18 * Math.sqrt(n.row_count / maxRows),
+      x: cx + (rand() - 0.5) * W / (groups * 2),
+      y: H / 2 + (rand() - 0.5) * H * 0.6,
+      cx, vx: 0, vy: 0, fixed: false,
+    };
+  });
+  const index = Object.fromEntries(nodes.map(n => [n.id, n]));
+  const links = g.edges.map(e => ({...e, s: index[e.source], t: index[e.target]}))
+                       .filter(l => l.s && l.t);
+
+  const SPRING = Math.min(200, Math.max(110, 620 / Math.sqrt(nodes.length)));
+
+  function relax(steps) {
+    for (let step = 0; step < steps; step++) {
+      for (const a of nodes) {
+        if (a.fixed) { a.vx = a.vy = 0; continue; }
+        for (const b of nodes) {
+          if (a === b) continue;
+          const dx = a.x - b.x, dy = a.y - b.y;
+          const d2 = Math.max(400, dx * dx + dy * dy);
+          const d = Math.sqrt(d2);
+          const f = 42000 / d2;
+          a.vx += f * dx / d; a.vy += f * dy / d;
+        }
+        // Pull toward this node's own group column, not the canvas centre.
+        a.vx += (a.cx - a.x) * 0.004;
+        a.vy += (H / 2 - a.y) * 0.004;
+      }
+      for (const l of links) {
+        const dx = l.t.x - l.s.x, dy = l.t.y - l.s.y;
+        const d = Math.hypot(dx, dy) || 0.01;
+        const f = (d - SPRING) * 0.02;
+        if (!l.s.fixed) { l.s.vx += f * dx / d; l.s.vy += f * dy / d; }
+        if (!l.t.fixed) { l.t.vx -= f * dx / d; l.t.vy -= f * dy / d; }
+      }
+      for (const n of nodes) {
+        if (n.fixed) continue;
+        n.x = Math.max(n.r + 60, Math.min(W - n.r - 60, n.x + (n.vx *= 0.80)));
+        n.y = Math.max(n.r + 26, Math.min(H - n.r - 26, n.y + (n.vy *= 0.80)));
+      }
+    }
+  }
+  relax(500);
+
+  /* --- build the scene inside a pannable/zoomable group --- */
+  const root = el("g");
+  svg.appendChild(root);
+  const edgeLayer = el("g"), nodeLayer = el("g");
+  root.appendChild(edgeLayer); root.appendChild(nodeLayer);
+
+  for (const l of links) {
+    l.line = el("line", {
+      stroke: l.declared ? "#4c9aff" : "#6b7785",
+      "stroke-width": 1 + 2.2 * l.confidence,
+      opacity: 0.85,
+    });
+    if (!l.declared) l.line.setAttribute("stroke-dasharray", "5 4");
+    l.text = el("text", {class: "edge-label", "text-anchor": "middle"});
+    l.text.textContent = l.label;
+    edgeLayer.appendChild(l.line); edgeLayer.appendChild(l.text);
+  }
+
+  for (const n of nodes) {
+    n.group = el("g", {class: "gnode", style: "cursor:grab"});
+    n.circle = el("circle", {
+      r: n.r, fill: "#1f6feb", "fill-opacity": 0.28,
+      stroke: "#4c9aff", "stroke-width": 1.5,
+    });
+    n.text = el("text", {class: "node-label", "text-anchor": "middle"});
+    n.text.textContent = n.id;
+    n.group.appendChild(n.circle); n.group.appendChild(n.text);
+    nodeLayer.appendChild(n.group);
+  }
+
+  function paint() {
+    for (const l of links) {
+      l.line.setAttribute("x1", l.s.x); l.line.setAttribute("y1", l.s.y);
+      l.line.setAttribute("x2", l.t.x); l.line.setAttribute("y2", l.t.y);
+      // Offset the label perpendicular to the edge so it clears the line.
+      const dx = l.t.x - l.s.x, dy = l.t.y - l.s.y;
+      const d = Math.hypot(dx, dy) || 1;
+      l.text.setAttribute("x", (l.s.x + l.t.x) / 2 + (-dy / d) * 9);
+      l.text.setAttribute("y", (l.s.y + l.t.y) / 2 + (dx / d) * 9 + 3);
+      // Hide the label when the edge is too short to fit it.
+      l.text.style.display = d < 90 ? "none" : "";
+    }
+    for (const n of nodes) {
+      n.circle.setAttribute("cx", n.x); n.circle.setAttribute("cy", n.y);
+      n.text.setAttribute("x", n.x); n.text.setAttribute("y", n.y + n.r + 14);
+    }
+  }
+  paint();
+
+  /* --- pan and zoom --- */
+  let view = {x: 0, y: 0, k: 1};
+  const applyView = () =>
+    root.setAttribute("transform", `translate(${view.x} ${view.y}) scale(${view.k})`);
+
+  svg.onwheel = (e) => {
+    e.preventDefault();
+    const pt = toLocal(e);
+    const k = Math.max(0.35, Math.min(3, view.k * (e.deltaY < 0 ? 1.12 : 1 / 1.12)));
+    view.x = pt.x - (pt.x - view.x) * (k / view.k);
+    view.y = pt.y - (pt.y - view.y) * (k / view.k);
+    view.k = k;
+    applyView();
+  };
+
+  function toLocal(e) {
+    const box = svg.getBoundingClientRect();
+    return {x: (e.clientX - box.left) * W / box.width,
+            y: (e.clientY - box.top) * H / box.height};
+  }
+
+  let dragging = null, panning = null;
+
+  svg.onpointerdown = (e) => {
+    const pt = toLocal(e);
+    const hit = nodes.find(n => {
+      const gx = (pt.x - view.x) / view.k, gy = (pt.y - view.y) / view.k;
+      return Math.hypot(gx - n.x, gy - n.y) <= n.r + 4;
+    });
+    if (hit) {
+      dragging = hit; hit.fixed = true;
+      hit.group.setAttribute("style", "cursor:grabbing");
+      showTable(hit.id);
+    } else {
+      panning = {x: pt.x - view.x, y: pt.y - view.y};
+    }
+    svg.setPointerCapture(e.pointerId);
+  };
+
+  svg.onpointermove = (e) => {
+    if (!dragging && !panning) return;
+    const pt = toLocal(e);
+    if (dragging) {
+      const r = dragging.r;
+      dragging.x = Math.max(r + 60, Math.min(W - r - 60, (pt.x - view.x) / view.k));
+      dragging.y = Math.max(r + 26, Math.min(H - r - 26, (pt.y - view.y) / view.k));
+      relax(12);
+      paint();
+    } else {
+      view.x = pt.x - panning.x; view.y = pt.y - panning.y;
+      applyView();
+    }
+  };
+
+  svg.onpointerup = svg.onpointercancel = (e) => {
+    if (dragging) {
+      dragging.fixed = false;
+      dragging.group.setAttribute("style", "cursor:grab");
+      dragging = null;
+    }
+    panning = null;
+    try { svg.releasePointerCapture(e.pointerId); } catch (_) {}
+  };
+
+  function showTable(id) {
+    const t = STATE.schema.tables.find(x => x.name === id);
+    if (!t) return;
+    const rels = (STATE.schema.relationships || []).filter(
+      r => r.child_table === id || r.parent_table === id);
+    $("graphInfo").innerHTML = `<div class="card" style="margin:0">
+      <h3>${esc(t.name)} · ${num(t.row_count)} rows</h3>
+      <div class="mono" style="font-size:12px;margin-bottom:8px">${t.columns.map(c =>
+        `${esc(c.name)} <span class="muted">${esc(c.data_type)}</span>`).join(" · ")}</div>
+      ${rels.length ? `<div class="mono" style="font-size:12px">${rels.map(r =>
+        `<div>${esc(r.key)} <span class="muted">${r.declared ? "declared" :
+          "inferred " + r.confidence.toFixed(2)}</span></div>`).join("")}</div>` : ""}
+      ${graphNotes(g)}</div>`;
+  }
+
+  $("graphInfo").innerHTML = graphNotes(g) || "";
+}
+
+function graphNotes(g) {
+  const parts = [];
+  if (g.components.length > 1)
+    parts.push(`<span class="pill warn">${g.components.length} disconnected groups</span>`);
+  if (g.orphans.length)
+    parts.push(`<span class="pill">unlinked: ${g.orphans.map(esc).join(", ")}</span>`);
+  return parts.length ? `<div style="margin-top:10px">${parts.join(" ")}</div>` : "";
+}
+
+/* ---------------------------------------------------------------- memory */
+function renderMemory() {
+  const k = STATE.knowledge, st = k.stats || {};
+  $("memStats").innerHTML = [
+    ["Hypotheses", st.total_hypotheses ?? 0],
+    ["Confirmed", (st.by_status || {}).confirmed ?? 0],
+    ["Proposed", (st.by_status || {}).proposed ?? 0],
+    ["Stale", (st.by_status || {}).stale ?? 0],
+    ["Refuted", (st.by_status || {}).refuted ?? 0],
+    ["Explorations", st.exploration_count ?? 0],
+    ["Queries run", st.queries_run ?? 0],
+    ["Success rate", st.success_rate == null ? "—" : (100 * st.success_rate).toFixed(0) + "%"],
+  ].map(([l, v]) => `<div class="stat"><b>${typeof v === "number" ? num(v) : esc(v)}</b><small>${l}</small></div>`).join("");
+
+  const kinds = [...new Set(k.hypotheses.map(h => h.kind))].sort();
+  const statuses = [...new Set(k.hypotheses.map(h => h.status))].sort();
+  const keep = (sel, vals, label) => {
+    const cur = sel.value;
+    sel.innerHTML = `<option value="">${label}</option>` +
+      vals.map(v => `<option${v === cur ? " selected" : ""}>${esc(v)}</option>`).join("");
+  };
+  keep($("filterKind"), kinds, "all kinds");
+  keep($("filterStatus"), statuses, "all statuses");
+  drawHypotheses();
+
+  $("logBody").innerHTML = (k.recent_queries || []).map(q => `<tr>
+    <td>${esc(q.question)}</td>
+    <td>${q.succeeded ? '<span class="pill good">ok</span>' : '<span class="pill bad">failed</span>'}
+      ${q.attempts > 1 ? `<span class="pill warn">${q.attempts} tries</span>` : ""}</td>
+    <td class="mono muted" style="max-width:340px">${esc((q.sql || "—").slice(0, 130))}</td>
+    <td class="mono muted">${esc((q.created_at || "").replace("T", " ").slice(0, 16))}</td>
+  </tr>`).join("") || '<tr><td colspan="4" class="muted">No queries yet.</td></tr>';
+}
+
+function drawHypotheses() {
+  const kind = $("filterKind").value, status = $("filterStatus").value;
+  const rows = STATE.knowledge.hypotheses.filter(h =>
+    (!kind || h.kind === kind) && (!status || h.status === status));
+  $("hypCount").textContent = `${rows.length} shown`;
+  const cls = {confirmed:"good", proposed:"info", refuted:"bad", stale:"warn"};
+  $("hypBody").innerHTML = rows.map(h => `<tr>
+    <td class="mono">${esc(h.subject)}</td>
+    <td class="muted">${esc(h.kind)}</td>
+    <td><span class="pill ${cls[h.status] || ""}">${esc(h.status)}</span></td>
+    <td><span class="conf"><i style="width:${(100 * h.confidence).toFixed(0)}%"></i></span>
+      <span class="mono">${h.confidence.toFixed(2)}</span></td>
+    <td class="mono muted">${h.confirmations}/${h.refutations}</td>
+    <td class="muted" style="max-width:400px;font-size:12px">${esc((h.evidence || []).join(" "))}</td>
+  </tr>`).join("") || '<tr><td colspan="6" class="muted">Nothing matches.</td></tr>';
+}
+$("filterKind").onchange = drawHypotheses;
+$("filterStatus").onchange = drawHypotheses;
+
+/* -------------------------------------------------------------- pipeline */
+function renderPipeline() {
+  const p = STATE.knowledge.pipeline;
+  const order = p.nodes;
+  $("pipelineView").innerHTML =
+    `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px">` +
+    order.map((n, i) => `<span class="pill info" style="font-size:13px;padding:7px 13px">${esc(n)}</span>` +
+      (i < order.length - 1 ? '<span class="muted">→</span>' : "")).join("") +
+    `</div><table><thead><tr><th>From</th><th>To</th><th>Condition</th></tr></thead><tbody>` +
+    p.edges.map(e => `<tr><td class="mono">${esc(e.source)}</td>
+      <td class="mono">${esc(e.target)}</td>
+      <td class="muted">${e.condition ? esc(e.condition) : "always"}</td></tr>`).join("") +
+    `</tbody></table>`;
+}
+
+$("driftBtn").onclick = async () => {
+  try {
+    const d = await api("/api/drift");
+    const list = (label, items) => items.length
+      ? `<p><b>${label}</b> <span class="mono">${items.map(esc).join(", ")}</span></p>` : "";
+    $("driftView").innerHTML =
+      `<div class="${d.changed ? "err" : "ok"}">${esc(d.summary)}</div>` +
+      `<p class="mono muted" style="font-size:12px;margin:10px 0 4px">
+        ${esc(d.previous_fingerprint || "—")} → ${esc(d.current_fingerprint || "—")}</p>` +
+      list("Added tables:", d.added_tables) + list("Dropped tables:", d.dropped_tables) +
+      list("Added columns:", d.added_columns) + list("Dropped columns:", d.dropped_columns) +
+      (d.changed_columns.length
+        ? `<p><b>Altered:</b></p><ul class="mono" style="font-size:12px">${d.changed_columns.map(c =>
+            `<li>${esc(c.table)}${c.column ? "." + esc(c.column) : ""} — ${esc(c.change)}</li>`).join("")}</ul>` : "") +
+      (d.invalidated_hypotheses.length
+        ? `<p class="muted">${d.invalidated_hypotheses.length} hypothesis/hypotheses marked stale.</p>` : "");
+    document.querySelector('nav button[data-view="pipeline"]').click();
+    if (d.changed) await refresh();
+  } catch (e) { $("driftView").innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+};
+
+/* ------------------------------------------------------------------- ask */
+function renderSuggestions() {
+  const tables = (STATE.schema.tables || []).slice().sort((a, b) => b.row_count - a.row_count);
+  const ideas = [];
+  if (tables[0]) ideas.push(`How many rows are in ${tables[0].name}?`);
+  const rel = (STATE.schema.relationships || [])[0];
+  if (rel) ideas.push(`For every row in ${rel.parent_table}, count the matching rows in ${rel.child_table}.`);
+  if (tables[1]) ideas.push(`Show the first 10 rows of ${tables[1].name}.`);
+  $("suggestions").innerHTML = ideas.map(q =>
+    `<button onclick="$('askBox').value=${JSON.stringify(q)}">${esc(q)}</button>`).join("");
+}
+
+$("askBtn").onclick = async () => {
+  const question = $("askBox").value.trim();
+  if (!question) return;
+  $("askBtn").disabled = true;
+  $("askStatus").textContent = "thinking…";
+  $("answer").innerHTML = "";
+  try {
+    const a = await api("/api/ask", {method:"POST", body: JSON.stringify({
+      question, max_tables: parseInt($("maxTables").value, 10) || 8})});
+    renderAnswer(a);
+    STATE.knowledge = await api("/api/knowledge");
+    renderMemory();
+  } catch (e) {
+    $("answer").innerHTML = `<div class="err">${esc(e.message)}</div>`;
+  } finally { $("askBtn").disabled = false; $("askStatus").textContent = ""; }
+};
+$("askBox").addEventListener("keydown", e => {
+  if ((e.metaKey || e.ctrlKey) && e.key === "Enter") $("askBtn").click();
+});
+
+function renderAnswer(a) {
+  const parts = [];
+
+  if (a.sql) parts.push(`<div class="card"><h3>Generated SQL</h3><pre>${esc(a.sql)}</pre>
+    <div style="margin-top:10px">
+      <span class="conf"><i style="width:${(100 * a.confidence).toFixed(0)}%"></i></span>
+      <span class="mono">confidence ${a.confidence.toFixed(2)}</span>
+      ${a.attempt_count > 1 ? `<span class="pill warn" style="margin-left:8px">self-corrected after ${a.attempt_count - 1} failed attempt(s)</span>` : ""}
+    </div></div>`);
+
+  if (!a.succeeded && a.error)
+    parts.push(`<div class="card"><div class="err">${esc(a.error)}</div></div>`);
+
+  if (a.succeeded) parts.push(`<div class="card"><h3>Result · ${num(a.row_count)} row(s)
+    ${a.truncated ? '<span class="pill warn">truncated</span>' : ""}</h3>
+    <div class="scroll"><table><thead><tr>${a.columns.map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead>
+    <tbody>${a.rows.map(r => `<tr>${r.map(v =>
+      `<td class="mono">${v === null ? '<span class="muted">NULL</span>' : esc(v)}</td>`).join("")}</tr>`).join("")}
+    </tbody></table></div></div>`);
+
+  const reasoning = [];
+  if (a.reasoning) reasoning.push(`<p>${esc(a.reasoning)}</p>`);
+  if (a.join_path) reasoning.push(`<p><b>Join path:</b> <span class="mono">${esc(a.join_path)}</span></p>`);
+  if ((a.assumptions || []).length)
+    reasoning.push(`<p><b>Assumptions:</b></p><ul>${a.assumptions.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`);
+  const ctx = a.context;
+  if (ctx) {
+    reasoning.push(`<p><b>Schema retrieved:</b> ${ctx.tables.map(t =>
+      `<span class="pill${ctx.seed_tables.includes(t) ? " info" : ""}">${esc(t)}</span>`).join("")}
+      <span class="muted" style="font-size:12px">(highlighted = matched the question directly,
+      the rest were pulled in through the relationship graph)</span></p>`);
+    if ((ctx.relationships || []).length)
+      reasoning.push(`<p><b>Relationships available in this context:</b></p><ul class="mono" style="font-size:12px">${
+        ctx.relationships.map(r => `<li>${esc(r.key)} — ${r.declared ? "declared" : "inferred " + r.confidence.toFixed(2)}</li>`).join("")}</ul>`);
+  }
+  if (reasoning.length)
+    parts.push(`<div class="card"><h3>Reasoning &amp; evidence</h3>${reasoning.join("")}</div>`);
+
+  if (a.trace && a.trace.nodes) parts.push(`<div class="card"><h3>Decision trace</h3>
+    <ul class="trace">${a.trace.nodes.map(n => `<li class="${n.ok ? "pass" : "fail"}">
+      <span class="mono">${esc(n.node)}</span>
+      <span class="muted"> · ${n.duration_seconds.toFixed(3)}s</span>
+      ${n.note ? `<div class="muted" style="font-size:12px">${esc(n.note)}</div>` : ""}
+      ${n.error ? `<div style="color:var(--danger);font-size:12px">${esc(n.error)}</div>` : ""}
+    </li>`).join("")}</ul>
+    ${(a.confirmed_subjects || []).length ? `<p class="muted" style="font-size:12px;margin-top:10px">
+      Confirmed in memory: <span class="mono">${a.confirmed_subjects.map(esc).join(", ")}</span></p>` : ""}
+    ${(a.refuted_subjects || []).length ? `<p class="muted" style="font-size:12px;margin-top:10px">
+      Refuted in memory: <span class="mono">${a.refuted_subjects.map(esc).join(", ")}</span></p>` : ""}
+    </div>`);
+
+  if (a.attempt_count > 1) parts.push(`<div class="card"><h3>Correction history</h3>
+    ${a.attempts.map(t => `<details><summary>Attempt ${t.attempt} — ${t.succeeded ? "succeeded" : "failed"}</summary>
+      <div class="body"><pre>${esc(t.sql || "(no SQL)")}</pre>
+      ${t.error ? `<div class="err" style="margin-top:8px">${esc(t.error)}</div>` : ""}</div></details>`).join("")}</div>`);
+
+  $("answer").innerHTML = parts.join("");
+}
+
+/* ------------------------------------------------------------------ boot */
+refresh().catch(() => {});
+</script>
+</body>
+</html>
