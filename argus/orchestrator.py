@@ -19,8 +19,20 @@ hypotheses the query actually depended on.
 from __future__ import annotations
 
 import logging
+import operator
+import time
 from dataclasses import dataclass, field
-from typing import Any, Callable
+from typing import Annotated, Any, Callable, TypedDict
+
+try:
+    from langgraph.graph import END as LANGGRAPH_END
+    from langgraph.graph import StateGraph as LangGraphStateGraph
+
+    _LANGGRAPH_AVAILABLE = True
+except ImportError:  # pragma: no cover - exercised only without the dependency
+    LangGraphStateGraph = None  # type: ignore[assignment]
+    LANGGRAPH_END = None
+    _LANGGRAPH_AVAILABLE = False
 
 from .agents.drift import DriftDetector
 from .agents.explorer import Explorer
@@ -43,6 +55,174 @@ from .pipeline import END, StateGraph
 log = logging.getLogger("argus.orchestrator")
 
 ProgressFn = Callable[[str, float], None]
+
+
+class _ArgusState(TypedDict, total=False):
+    """The graph's shared state.
+
+    Every field but ``trace_runs`` follows LangGraph's default reducer
+    (last write wins), which is exactly the ``state.update(update)`` merge
+    the dependency-free engine in :mod:`argus.pipeline` also uses -- so the
+    two engines behave identically from the orchestrator's point of view.
+    ``trace_runs`` accumulates one entry per node instead, so the decision
+    trace records the whole run rather than only its last node.
+    """
+
+    question: str
+    max_tables: int
+    hint: str
+    skip_drift_check: bool
+    context: Any
+    drift: Any
+    attempts: list[Any]
+    error: str | None
+    confirmed_subjects: list[str]
+    refuted_subjects: list[str]
+    trace_runs: Annotated[list[dict[str, Any]], operator.add]
+    _crashed: bool  # set only by _LangGraphPipeline when a node raised unexpectedly
+
+
+def _trace_from_runs(runs: list[dict[str, Any]]) -> dict[str, Any]:
+    """Reconstruct the same trace shape :class:`~argus.pipeline.PipelineTrace`
+    produces, so the CLI, the web UI, and ``Answer.to_dict()`` don't need to
+    know which pipeline engine actually ran."""
+    failed = next((r["node"] for r in runs if not r["ok"]), None)
+    return {
+        "nodes": runs,
+        "duration_seconds": round(sum(r["duration_seconds"] for r in runs), 4),
+        "failed_node": failed,
+    }
+
+
+class _LangGraphPipeline:
+    """Runs the query pipeline on a real, compiled ``langgraph.graph.StateGraph``.
+
+    The node functions themselves (``Orchestrator._node_*``) are untouched --
+    they already have LangGraph's node signature, ``state -> partial state``.
+    This wrapper only adds tracing (duration, note, error per node) around
+    each one, and translates LangGraph's result back into the trace shape the
+    rest of ARGUS expects.
+    """
+
+    def __init__(self, name: str, nodes: dict[str, Callable[[dict], dict | None]],
+                 entry: str, edges: list[tuple[str, str]],
+                 conditional: dict[str, tuple[Callable[[dict], str], dict[str, str]]]) -> None:
+        self.name = name
+        self._description = self._describe(entry, edges, conditional)
+
+        graph = LangGraphStateGraph(_ArgusState)
+        for node_name, fn in nodes.items():
+            graph.add_node(node_name, self._traced(node_name, fn))
+        graph.set_entry_point(entry)
+
+        # Every edge -- plain or conditional -- is installed as a conditional
+        # edge guarded by "_crashed". pipeline.StateGraph.run() stops the run
+        # the instant a node raises; LangGraph has no such built-in concept,
+        # it just keeps calling whatever the graph says is next. Without this
+        # guard, a node that raises unexpectedly would still be followed by
+        # every downstream node running against a state that node never got
+        # to produce -- silently, since our wrapper below never lets the
+        # exception itself reach LangGraph. The guard restores parity.
+        _CRASH = "__crashed__"
+        for source, target in edges:
+            resolved = self._langgraph_target(target)
+            graph.add_conditional_edges(
+                source,
+                self._guard(lambda state: "go"),
+                {"go": resolved, _CRASH: LANGGRAPH_END},
+            )
+        for source, (router, mapping) in conditional.items():
+            resolved_mapping = {
+                choice: self._langgraph_target(target) for choice, target in mapping.items()
+            }
+            resolved_mapping[_CRASH] = LANGGRAPH_END
+            graph.add_conditional_edges(source, self._guard(router), resolved_mapping)
+
+        self._compiled = graph.compile()
+
+    @staticmethod
+    def _guard(router: Callable[[dict], str]) -> Callable[[dict], str]:
+        """Force any node whose wrapper caught an exception straight to END."""
+
+        def guarded(state: dict) -> str:
+            if state.get("_crashed"):
+                return "__crashed__"
+            return router(state)
+
+        return guarded
+
+    @staticmethod
+    def _langgraph_target(target: str) -> str:
+        return LANGGRAPH_END if target == END else target
+
+    @staticmethod
+    def _traced(name: str, fn: Callable[[dict], dict | None]) -> Callable[[dict], dict]:
+        def wrapper(state: dict) -> dict:
+            state.pop("_note", None)
+            started = time.monotonic()
+            try:
+                update = dict(fn(state) or {})
+                note = str(state.pop("_note", "") or "")
+                update["trace_runs"] = [
+                    {
+                        "node": name,
+                        "duration_seconds": round(time.monotonic() - started, 4),
+                        "ok": True,
+                        "note": note,
+                        "error": None,
+                    }
+                ]
+                return update
+            except Exception as err:  # matches pipeline.StateGraph: never crashes the run
+                log.exception("Node '%s' failed", name)
+                return {
+                    "error": f"{type(err).__name__}: {err}",
+                    "_crashed": True,
+                    "trace_runs": [
+                        {
+                            "node": name,
+                            "duration_seconds": round(time.monotonic() - started, 4),
+                            "ok": False,
+                            "note": "",
+                            "error": f"{type(err).__name__}: {err}",
+                        }
+                    ],
+                }
+
+        return wrapper
+
+    def run(self, state: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+        state.setdefault("trace_runs", [])
+        result = self._compiled.invoke(state)
+        trace = _trace_from_runs(result.get("trace_runs", []))
+        result["trace"] = trace
+        return result, trace
+
+    @staticmethod
+    def _describe(
+        entry: str,
+        edges: list[tuple[str, str]],
+        conditional: dict[str, tuple[Callable[[dict], str], dict[str, str]]],
+    ) -> dict[str, Any]:
+        described_edges = [
+            {"source": source, "target": target, "condition": None} for source, target in edges
+        ]
+        for source, (_, mapping) in conditional.items():
+            for condition, target in mapping.items():
+                described_edges.append(
+                    {"source": source, "target": target, "condition": condition}
+                )
+        nodes = list(dict.fromkeys(
+            [entry]
+            + [s for s, _ in edges]
+            + [t for _, t in edges if t != END]
+            + list(conditional)
+            + [t for _, m in conditional.values() for t in m.values() if t != END]
+        ))
+        return {"name": "argus-query", "entry_point": entry, "nodes": nodes, "edges": described_edges}
+
+    def describe(self) -> dict[str, Any]:
+        return self._description
 
 
 @dataclass
@@ -213,22 +393,43 @@ class Orchestrator:
 
     # -------------------------------------------------------------- pipeline
 
-    def _build_pipeline(self) -> StateGraph:
-        graph = StateGraph("argus-query")
-        graph.add_node("drift_check", self._node_drift_check)
-        graph.add_node("retrieve", self._node_retrieve)
-        graph.add_node("generate", self._node_generate)
-        graph.add_node("reflect", self._node_reflect)
+    def _build_pipeline(self) -> "StateGraph | _LangGraphPipeline":
+        """Build the query pipeline on LangGraph when it is installed.
 
+        LangGraph is a listed project dependency and is used by default. The
+        dependency-free engine in :mod:`argus.pipeline` -- which the node
+        functions below were written against in the first place, since it
+        shares LangGraph's ``state -> partial state`` node signature -- is
+        kept only as a fallback for an environment where the dependency
+        could not be installed, the same way :mod:`argus.agents.llm` falls
+        back to ``NullClient`` when no API key is configured.
+        """
+        nodes = {
+            "drift_check": self._node_drift_check,
+            "retrieve": self._node_retrieve,
+            "generate": self._node_generate,
+            "reflect": self._node_reflect,
+        }
+        edges = [("drift_check", "retrieve"), ("generate", "reflect"), ("reflect", END)]
+        conditional = {
+            "retrieve": (
+                lambda state: "empty" if not state.get("context") else "ok",
+                {"ok": "generate", "empty": END},
+            ),
+        }
+
+        if _LANGGRAPH_AVAILABLE:
+            return _LangGraphPipeline("argus-query", nodes, "drift_check", edges, conditional)
+
+        log.warning("langgraph is not installed; falling back to the built-in pipeline engine.")
+        graph = StateGraph("argus-query")
+        for name, fn in nodes.items():
+            graph.add_node(name, fn)
         graph.set_entry_point("drift_check")
-        graph.add_edge("drift_check", "retrieve")
-        graph.add_conditional_edge(
-            "retrieve",
-            lambda state: "empty" if not state.get("context") else "ok",
-            {"ok": "generate", "empty": END},
-        )
-        graph.add_edge("generate", "reflect")
-        graph.add_edge("reflect", END)
+        for source, target in edges:
+            graph.add_edge(source, target)
+        for source, (router, mapping) in conditional.items():
+            graph.add_conditional_edge(source, router, mapping)
         return graph
 
     @property
@@ -356,6 +557,7 @@ class Orchestrator:
             "skip_drift_check": skip_drift_check,
         }
         state, trace = self._pipeline.run(state)
+        trace_dict = trace.to_dict() if hasattr(trace, "to_dict") else trace
 
         answer = Answer(
             question=question,
@@ -363,7 +565,7 @@ class Orchestrator:
             context=state.get("context"),
             drift=state.get("drift"),
             attempts=state.get("attempts") or [],
-            trace=trace.to_dict(),
+            trace=trace_dict,
             confirmed_subjects=state.get("confirmed_subjects") or [],
             refuted_subjects=state.get("refuted_subjects") or [],
             error=state.get("error"),

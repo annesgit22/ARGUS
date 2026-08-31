@@ -48,6 +48,10 @@ DROP, ALTER, ATTACH, or PRAGMA.
 - Quote identifiers that contain spaces or reserved words.
 - When the question implies a filter on a text value, match the casing shown in \
 the example values.
+- Default to INNER JOIN unless the question implies rows with no match should \
+still appear (words like "all", "including those with none", "even if").
+- If a column in the schema already represents the exact value being asked for, \
+select it directly rather than recomputing an equivalent expression yourself.
 
 Respond with a single JSON object and nothing else:
 {{

@@ -35,6 +35,7 @@ from ..models import (
 )
 from .naming import normalize_tokens, tokenize
 from .schema_graph import SchemaGraph
+from .vector_index import VectorIndex
 
 # BM25 parameters. k1 controls term-frequency saturation, b the length
 # normalisation. These are the standard defaults and work well here because
@@ -81,6 +82,7 @@ class SchemaRetriever:
         self._documents: dict[str, _TableDocument] = {}
         self._doc_freq: Counter[str] = Counter()
         self._avg_length = 1.0
+        self._vector_index = VectorIndex()
         self._index()
 
     # ----------------------------------------------------------------- index
@@ -128,6 +130,11 @@ class SchemaRetriever:
             self._avg_length = sum(d.length for d in self._documents.values()) / len(
                 self._documents
             )
+
+        # The vector layer indexes the same per-table token multiset as BM25,
+        # just embedded instead of scored lexically -- it exists to catch a
+        # question phrased in synonyms of the schema's own vocabulary.
+        self._vector_index.build({name: doc.tokens for name, doc in self._documents.items()})
 
     # --------------------------------------------------------------- scoring
 
@@ -213,6 +220,19 @@ class SchemaRetriever:
                 if name not in selected and len(selected) < max_tables:
                     selected.append(name)
 
+        # Vector rescue: only ever adds tables BM25 + graph expansion missed,
+        # and only while there is still room under max_tables. It never
+        # reorders or removes anything the deterministic pass already chose.
+        vector_scores: dict[str, float] = {}
+        if len(selected) < max_tables and self._vector_index.available:
+            vector_scores = self._vector_index.similarity(question_tokens(question))
+            for name, sim in sorted(vector_scores.items(), key=lambda kv: -kv[1]):
+                if len(selected) >= max_tables:
+                    break
+                if sim < 0.8 or name in selected:
+                    continue
+                selected.append(name)
+
         selected = selected[:max_tables]
         chosen = set(selected)
 
@@ -235,7 +255,10 @@ class SchemaRetriever:
             tables=tables,
             relationships=relationships,
             join_paths=join_paths,
-            scores={name: scores.get(name, 0.0) for name in selected},
+            scores={
+                name: scores.get(name, 0.0) or vector_scores.get(name, 0.0)
+                for name in selected
+            },
             seed_tables=list(seeds),
             expanded_tables=[t for t in selected if t not in seeds],
         )

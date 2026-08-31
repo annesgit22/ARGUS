@@ -23,7 +23,7 @@ fully reproducible.
 | Database exploration | Deterministic | Complete |
 | Schema graph & memory | Deterministic | Complete |
 | Schema drift detection | Deterministic | Complete |
-| Schema-RAG retrieval | Deterministic (BM25 + graph) | Complete |
+| Schema-RAG retrieval | Deterministic (BM25 + graph) + FAISS vector rescue | Complete |
 | Orchestrator / pipeline | Deterministic | Complete |
 | SQL generation | LLM | Complete — needs an API key |
 | Validation & self-correction | Hybrid | Complete |
@@ -252,9 +252,16 @@ that question needs:
    graph pulls in whatever a query would have to join *through*. A question about
    customers and products retrieves `orders` and `order_items` without ever
    naming them.
+3. **Vector rescue** — a FAISS index over the same per-table documents, embedded
+   with a deterministic hashing scheme (no model download, fully offline). It
+   only ever adds tables the first two stages missed, and only while there is
+   still room under `max_tables`; it never reorders or removes what BM25 and
+   graph expansion already selected. This is what catches a question phrased
+   entirely in synonyms of the schema's own vocabulary.
 
-The default path is fully deterministic and works offline, which is what makes
-benchmark runs reproducible. An embedding backend can be layered on top.
+BM25 and graph expansion stay deterministic and offline, which is what keeps
+benchmark runs reproducible; the vector layer is additive on top of that, not
+a replacement for it.
 
 ---
 
@@ -286,12 +293,13 @@ drift_check ──→ retrieve ──→ generate ──→ reflect ──→ en
                     └── (no tables matched) ──→ end
 ```
 
-Implemented as an explicit state graph in `argus/pipeline.py`. Nodes have the
-LangGraph signature (`state -> partial state`), so porting onto
-`langgraph.graph.StateGraph` is a matter of registering the same callables — but
-the built-in runner has no heavyweight dependency and every run is deterministic
-and inspectable. A node that raises does not crash the run; it is recorded on the
-trace and the run stops with a partial result.
+Implemented as a real `langgraph.graph.StateGraph` (see `argus/orchestrator.py`,
+`_build_pipeline`). Each node still has the plain `state -> partial state`
+signature defined once on the orchestrator; a dependency-free engine with the
+same interface also ships in `argus/pipeline.py` and is used automatically if
+`langgraph` is not installed, so the deterministic half of the system never
+hard-fails on a missing package. A node that raises does not crash the run; it
+is recorded on the trace and the run stops with a partial result, on either engine.
 
 `generate` contains the self-correction loop: the query is executed, and on
 failure the database's own error message is fed back with a targeted repair hint
@@ -409,7 +417,8 @@ argus/
     schema_graph.py      NetworkX graph, join paths, neighbourhood expansion
     memory.py            persistent hypothesis store
     drift.py             structural fingerprinting and diffing
-    retriever.py         Schema-RAG
+    retriever.py         Schema-RAG (BM25 + graph)
+    vector_index.py      FAISS vector layer for Schema-RAG
     llm.py               DeepSeek client
     generator.py         SQL generation and self-correction
   benchmarks/
@@ -456,9 +465,11 @@ the cost of some false ones. The UI shows confidence on every edge either way.
 - **Very wide tables** (hundreds of columns) generate a large candidate space.
   The name filter keeps this tractable, but a database with no naming convention
   at all and hundreds of integer columns will be slow.
-- **Schema-RAG uses lexical matching**, not embeddings. This is deliberate — it is
-  reproducible and needs no model — but a question phrased entirely in synonyms
-  of the schema's vocabulary will retrieve poorly.
+- **Schema-RAG's primary pass is lexical (BM25 + graph), not embeddings** — that is
+  deliberate, since it keeps benchmark runs reproducible and needs no model
+  download. A FAISS-backed vector layer sits on top of it to rescue questions
+  phrased entirely in synonyms of the schema's vocabulary (see "Schema-RAG
+  retrieval" above), but it only ever adds tables the lexical pass missed.
 - **PostgreSQL introspection covers the `public` schema only.**
 
 ---

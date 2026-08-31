@@ -1,14 +1,16 @@
-"""A minimal state-graph runner.
+"""A minimal state-graph runner -- the fallback pipeline engine.
 
-ARGUS is an agentic system: work moves through named nodes, each of which
-reads and writes a shared state dict, and edges between them can be
-conditional. That is exactly the LangGraph execution model, but implemented
-here in ~100 lines so the project has no heavyweight runtime dependency and so
-every run is deterministic and inspectable.
+ARGUS's production query pipeline (``Orchestrator._build_pipeline``) runs on a
+real ``langgraph.graph.StateGraph`` by default. This module is the engine that
+inspired that node interface in the first place and now serves as its
+dependency-free fallback: if ``langgraph`` is not installed, the orchestrator
+falls back to the runner defined here, the same way :mod:`argus.agents.llm`
+falls back to ``NullClient`` when no API key is configured. It has no runtime
+dependency of its own, so this fallback path is always available.
 
-The node signature is the same as LangGraph's (``state -> partial state``), so
-porting the orchestrator onto ``langgraph.graph.StateGraph`` later is a matter
-of registering the same callables.
+The node signature is identical to LangGraph's (``state -> partial state``),
+which is what makes swapping between the two engines transparent to the rest
+of the codebase.
 """
 
 from __future__ import annotations
