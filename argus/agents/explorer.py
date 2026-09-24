@@ -41,7 +41,7 @@ from ..models import (
     SchemaSnapshot,
     TableProfile,
 )
-from .naming import is_key_like, name_similarity, describe_name_evidence
+from .naming import KEY_TOKENS, is_key_like, name_similarity, describe_name_evidence, normalize_tokens
 
 log = logging.getLogger("argus.explorer")
 
@@ -176,7 +176,14 @@ def inclusion_evidence_factor(
     codes, sparse identifiers, or UUIDs, a full inclusion really is strong
     evidence and is scored at face value.
     """
-    parent_density = integer_density(parent_values)
+    return evidence_factor_for_density(child_values, integer_density(parent_values))
+
+
+def evidence_factor_for_density(
+    child_values: frozenset[str], parent_density: float | None
+) -> float:
+    """:func:`inclusion_evidence_factor` given an already-known parent density,
+    for parents too large to hold in memory."""
     if parent_density is None:
         return 1.0  # non-integer domains do not overlap by accident
     if integer_density(child_values) is None:
@@ -186,6 +193,14 @@ def inclusion_evidence_factor(
     if parent_density >= 0.5:
         return 0.75
     return 1.0
+
+
+def owns_column(table_name: str, column_name: str) -> bool:
+    """True when a key column is named after its own table (customers.customer_id)."""
+    tokens = normalize_tokens(column_name)
+    if tokens and tokens[-1] in KEY_TOKENS:
+        tokens = tokens[:-1]
+    return bool(tokens) and tokens == normalize_tokens(table_name)
 
 
 class Explorer:
@@ -267,7 +282,9 @@ class Explorer:
         inspector = inspect(self.db.engine)
         schema = None
         if self.db.dialect.startswith("postgres"):
-            schema = "public"
+            # The connection's current schema follows search_path, so
+            # "?options=-csearch_path=..." in the URL selects the schema.
+            schema = inspector.default_schema_name or "public"
 
         names = sorted(inspector.get_table_names(schema=schema))
         try:
@@ -536,9 +553,16 @@ class Explorer:
                     type_score = type_compatibility_score(child_family, parent_family)
                     if type_score == 0.0:
                         continue
-                    # A child column can never be contained in a strictly
-                    # smaller parent domain.
-                    if child_col.distinct_count > parent_col.distinct_count > 0:
+                    # A child column cannot reach min_inclusion against a
+                    # much smaller parent domain. Only prune on exact counts,
+                    # and leave room for orphaned child values.
+                    if (
+                        child_col.distinct_is_exact
+                        and parent_col.distinct_is_exact
+                        and parent_col.distinct_count > 0
+                        and child_col.distinct_count * self.settings.min_inclusion
+                        > parent_col.distinct_count
+                    ):
                         continue
 
                     name_score = name_similarity(
@@ -556,108 +580,195 @@ class Explorer:
         if not pairs:
             return []
 
-        needed = {p[1].qualified_name for p in pairs} | {p[3].qualified_name for p in pairs}
-        report(f"Sampling {len(needed)} column(s) for value overlap", 0.78)
-        column_index = {c.qualified_name: (t, c) for t in tables for c in t.columns}
-        for qualified in sorted(needed):
-            entry = column_index.get(qualified)
-            if entry is not None:
-                self._sample_column(*entry)
+        # Parents first: a column that is both parent and child keeps the
+        # larger parent sample, which serves the child side as well.
+        report("Sampling columns for value overlap", 0.78)
+        for _, _, parent_table, parent_col, _, _ in pairs:
+            self._sample_parent(parent_table, parent_col)
+        for child_table, child_col, *_ in pairs:
+            self._sample_column(child_table, child_col, self._sample_cap(child_table))
 
-        report(f"Scoring {len(pairs)} candidate relationship(s)", 0.90)
+        # Group by child column: only the best parent per child is kept, which
+        # lets the (expensive) in-database checks stop early.
+        by_child: dict[str, list[tuple[TableProfile, ColumnProfile, TableProfile, ColumnProfile, float, float]]] = {}
+        for pair in pairs:
+            by_child.setdefault(pair[1].qualified_name, []).append(pair)
+
+        report(f"Scoring {len(pairs)} candidate relationship(s)", 0.85)
         best: dict[tuple[str, str], Relationship] = {}
+        db_checks = 0
 
-        for child_table, child_col, parent_table, parent_col, name_score, type_score in pairs:
+        for index, group in enumerate(by_child.values()):
+            child_table, child_col = group[0][0], group[0][1]
             child_sample = self._samples.get(child_col.qualified_name)
-            parent_sample = self._samples.get(parent_col.qualified_name)
-            if not child_sample or not parent_sample:
-                continue
-            if not child_sample.values or not parent_sample.values:
+            if not child_sample or not child_sample.values:
                 continue
             if len(child_sample.values) < self.settings.min_child_distinct:
                 continue
 
-            matched = len(child_sample.values & parent_sample.values)
-            inclusion = matched / len(child_sample.values)
-            if inclusion < self.settings.min_inclusion:
-                continue
-
-            uniqueness = parent_col.distinct_fraction or 1.0
-            evidence_factor = inclusion_evidence_factor(
-                child_sample.values, parent_sample.values
-            )
-            confidence = (
-                0.45 * (inclusion * evidence_factor)
-                + 0.42 * name_score
-                + 0.08 * min(1.0, uniqueness)
-                + 0.05 * type_score
-            )
-
-            # A column that is its own table's surrogate primary key was
-            # generated by that table, not borrowed from another one. The
-            # exception is a 1:1 extension table, where the names agree
-            # exactly (user_profiles.user_id -> users.user_id).
-            child_is_surrogate_pk = (
-                child_col.is_primary_key and len(child_table.primary_key) == 1
-            )
-            if child_is_surrogate_pk and name_score < 0.8:
-                confidence *= 0.45
-
-            # A two-value child column is contained in almost any domain.
-            if len(child_sample.values) < 3 and len(parent_sample.values) > 20:
-                confidence *= 0.6
-
-            sampled = not (child_sample.exhaustive and parent_sample.exhaustive)
-            if sampled:
-                confidence *= 0.95
-
-            if child_table.name.lower() == parent_table.name.lower():
-                # Self-references are real (manager_id) but rarer.
-                confidence *= 0.90 if name_score >= 0.8 else 0.70
-
-            confidence = round(min(0.98, confidence), 4)
-            if confidence < self.settings.min_fk_confidence:
-                continue
-
-            sources = [EvidenceSource.VALUE_OVERLAP]
-            if name_score >= 0.8:
-                sources.append(EvidenceSource.NAME_MATCH)
-            if parent_col.is_primary_key or parent_col.is_unique:
-                sources.append(EvidenceSource.UNIQUENESS)
-
-            candidate = Relationship(
-                child_table=child_table.name,
-                child_column=child_col.name,
-                parent_table=parent_table.name,
-                parent_column=parent_col.name,
-                confidence=confidence,
-                sources=sources,
-                inclusion=inclusion,
-                parent_uniqueness=uniqueness,
-                name_similarity=name_score,
-                sampled=sampled,
-                notes=(
-                    f"{matched}/{len(child_sample.values)} distinct child values "
-                    f"({inclusion:.0%}) appear in {parent_col.qualified_name}; "
-                    + describe_name_evidence(
-                        child_table.name, child_col.name, parent_table.name, parent_col.name
+            # Parents held in full are scored in memory; the rest need the
+            # database and are tried in order of their best possible score.
+            pending: list[tuple[float, tuple]] = []
+            for pair in group:
+                parent_sample = self._samples.get(pair[3].qualified_name)
+                if parent_sample is None:
+                    continue
+                if parent_sample.exhaustive:
+                    if not parent_sample.values:
+                        continue
+                    matched = len(child_sample.values & parent_sample.values)
+                    self._keep_best(
+                        best, pair, child_sample, matched, len(child_sample.values),
+                        self._parent_density(pair[3], parent_sample), not child_sample.exhaustive,
                     )
-                    + (
-                        "; overlap discounted because the parent is a dense "
-                        "integer sequence"
-                        if evidence_factor < 1.0
-                        else ""
-                    )
-                    + "."
-                ),
-            )
+                else:
+                    density = self._parent_density(pair[3], parent_sample)
+                    upper = self._score(pair, child_sample, 1.0, density, not child_sample.exhaustive)
+                    if upper is not None:
+                        pending.append((upper, pair))
 
+            pending.sort(key=lambda item: -item[0])
             key = (child_table.name.lower(), child_col.name.lower())
-            incumbent = best.get(key)
-            if incumbent is None or candidate.confidence > incumbent.confidence:
-                best[key] = candidate
+            for upper, pair in pending[: self.settings.max_db_checks_per_column]:
+                incumbent = best.get(key)
+                if incumbent is not None and incumbent.confidence >= upper:
+                    break
+                counts = self._db_inclusion(pair, self._sample_cap(child_table))
+                db_checks += 1
+                if counts is None:
+                    continue
+                total, matched = counts
+                self._keep_best(
+                    best, pair, child_sample, matched, total,
+                    self._parent_density(pair[3], self._samples[pair[3].qualified_name]),
+                    not child_sample.exhaustive,
+                )
 
+            if index % 25 == 0:
+                report(
+                    f"Scored {index + 1}/{len(by_child)} column(s) "
+                    f"({db_checks} in-database check(s))",
+                    0.85 + 0.10 * (index + 1) / len(by_child),
+                )
+
+        log.info("Relationship inference ran %d in-database inclusion check(s)", db_checks)
         return self._drop_weaker_directions(best.values())
+
+    def _score(
+        self,
+        pair: tuple[TableProfile, ColumnProfile, TableProfile, ColumnProfile, float, float],
+        child_sample: _ColumnSample,
+        inclusion: float,
+        parent_density: float | None,
+        sampled: bool,
+    ) -> float | None:
+        """Confidence for one candidate, or ``None`` when it falls below the bar."""
+        child_table, child_col, parent_table, parent_col, name_score, type_score = pair
+        if inclusion < self.settings.min_inclusion:
+            return None
+
+        uniqueness = parent_col.distinct_fraction or 1.0
+        evidence_factor = evidence_factor_for_density(child_sample.values, parent_density)
+        confidence = (
+            0.45 * (inclusion * evidence_factor)
+            + 0.42 * name_score
+            + 0.08 * min(1.0, uniqueness)
+            + 0.05 * type_score
+        )
+
+        # A column that is its own table's surrogate primary key was
+        # generated by that table, not borrowed from another one. The
+        # exception is a 1:1 extension table, where the names agree
+        # exactly (user_profiles.user_id -> users.user_id). Without declared
+        # keys, a unique column called "id" or named after its own table
+        # (customers.customer_id) is taken to be that surrogate key.
+        child_is_surrogate_pk = (
+            child_col.is_primary_key and len(child_table.primary_key) == 1
+        ) or (
+            not child_table.primary_key
+            and child_col.distinct_fraction >= 1.0
+            and (
+                normalize_tokens(child_col.name) == ("id",)
+                or owns_column(child_table.name, child_col.name)
+            )
+        )
+        if child_is_surrogate_pk and name_score < 0.8:
+            confidence *= 0.45
+
+        # A two-value child column is contained in almost any domain.
+        if len(child_sample.values) < 3 and parent_col.distinct_count > 20:
+            confidence *= 0.6
+
+        if sampled:
+            confidence *= 0.95
+
+        if child_table.name.lower() == parent_table.name.lower():
+            # Self-references are real (manager_id) but rarer.
+            confidence *= 0.90 if name_score >= 0.8 else 0.70
+
+        confidence = round(min(0.98, confidence), 4)
+        if confidence < self.settings.min_fk_confidence:
+            return None
+        return confidence
+
+    def _keep_best(
+        self,
+        best: dict[tuple[str, str], Relationship],
+        pair: tuple[TableProfile, ColumnProfile, TableProfile, ColumnProfile, float, float],
+        child_sample: _ColumnSample,
+        matched: int,
+        total: int,
+        parent_density: float | None,
+        sampled: bool,
+    ) -> None:
+        """Score one measured candidate and keep it if it beats the incumbent."""
+        child_table, child_col, parent_table, parent_col, name_score, _ = pair
+        if total <= 0:
+            return
+        inclusion = matched / total
+        confidence = self._score(pair, child_sample, inclusion, parent_density, sampled)
+        if confidence is None:
+            return
+        uniqueness = parent_col.distinct_fraction or 1.0
+        evidence_factor = evidence_factor_for_density(child_sample.values, parent_density)
+
+        sources = [EvidenceSource.VALUE_OVERLAP]
+        if name_score >= 0.8:
+            sources.append(EvidenceSource.NAME_MATCH)
+        if parent_col.is_primary_key or parent_col.is_unique:
+            sources.append(EvidenceSource.UNIQUENESS)
+
+        candidate = Relationship(
+            child_table=child_table.name,
+            child_column=child_col.name,
+            parent_table=parent_table.name,
+            parent_column=parent_col.name,
+            confidence=confidence,
+            sources=sources,
+            inclusion=inclusion,
+            parent_uniqueness=uniqueness,
+            name_similarity=name_score,
+            sampled=sampled,
+            notes=(
+                f"{matched}/{total} distinct child values "
+                f"({inclusion:.0%}) appear in {parent_col.qualified_name}; "
+                + describe_name_evidence(
+                    child_table.name, child_col.name, parent_table.name, parent_col.name
+                )
+                + (
+                    "; overlap discounted because the parent is a dense "
+                    "integer sequence"
+                    if evidence_factor < 1.0
+                    else ""
+                )
+                + "."
+            ),
+        )
+
+        key = (child_table.name.lower(), child_col.name.lower())
+        incumbent = best.get(key)
+        if incumbent is None or candidate.confidence > incumbent.confidence:
+            best[key] = candidate
 
     @staticmethod
     def _drop_weaker_directions(candidates: Iterable[Relationship]) -> list[Relationship]:
@@ -671,7 +782,16 @@ class Explorer:
                 }
             )
             incumbent = by_pair.get(pair)
-            if incumbent is None or rel.confidence > incumbent.confidence:
+            # On a tie (typically a 1:1 pair with identical value sets) the
+            # evidence cannot orient the edge, so prefer the direction whose
+            # parent table is named after the column: orders.customer_id ->
+            # customers.customer_id, not the reverse.
+            if incumbent is None or (
+                rel.confidence, owns_column(rel.parent_table, rel.parent_column)
+            ) > (
+                incumbent.confidence,
+                owns_column(incumbent.parent_table, incumbent.parent_column),
+            ):
                 by_pair[pair] = rel
         return sorted(by_pair.values(), key=lambda r: (-r.confidence, r.key))
 
@@ -682,7 +802,9 @@ class Explorer:
 
         A parent column must be effectively unique: either declared unique / a
         single-column primary key, or measured to have one distinct value per
-        non-null row.
+        non-null row. On tables profiled from a sample the measurement covers
+        the sample only; that is still accepted, because otherwise no large
+        table without declared keys could ever be referenced.
         """
         candidates: list[tuple[TableProfile, ColumnProfile]] = []
         for table in tables:
@@ -694,8 +816,7 @@ class Explorer:
                     continue
                 declared_unique = col.is_unique or (single_pk and col.is_primary_key)
                 measured_unique = (
-                    col.distinct_is_exact
-                    and col.distinct_count > 0
+                    col.distinct_count > 0
                     and col.distinct_count == (col.row_count - col.null_count)
                 )
                 if declared_unique or measured_unique:
@@ -717,8 +838,89 @@ class Explorer:
             return False
         return True
 
-    def _sample_column(self, table: TableProfile, col: ColumnProfile) -> None:
-        """Fetch distinct values for one column, capped by configuration."""
+    def _sample_cap(self, table: TableProfile) -> int:
+        """Distinct-value sample size for a column of ``table``.
+
+        Grows with the table -- a fixed number of values is a vanishing
+        fraction of a large table -- between the configured floor and ceiling.
+        """
+        s = self.settings
+        scaled = int(table.row_count * s.distinct_sample_fraction)
+        return max(s.distinct_sample_limit, min(s.distinct_sample_max, scaled))
+
+    def _sample_parent(self, table: TableProfile, col: ColumnProfile) -> None:
+        """Hold a parent column's values in memory only when they all fit.
+
+        A partial parent sample is useless for containment -- two independent
+        slices of the same key column barely overlap -- so a parent that does
+        not fit is marked non-exhaustive and checked in the database instead.
+        """
+        cap = self.settings.distinct_sample_max
+        if col.distinct_is_exact and col.distinct_count > cap:
+            # Still take an ordinary sample: the column may be a child too.
+            cap = self._sample_cap(table)
+        self._sample_column(table, col, cap)
+
+    def _parent_density(self, col: ColumnProfile, sample: _ColumnSample) -> float | None:
+        """Integer density of a parent column (see :func:`integer_density`).
+
+        Taken from the values when all are held; otherwise estimated from the
+        profiled distinct count and min/max, since an arbitrary slice of a
+        dense key column is not itself dense.
+        """
+        if sample.exhaustive:
+            return integer_density(sample.values)
+        try:
+            low, high = int(str(col.min_value)), int(str(col.max_value))
+        except (TypeError, ValueError):
+            return None
+        span = high - low + 1
+        if span <= 0 or col.distinct_count <= 0:
+            return None
+        return min(1.0, col.distinct_count / span)
+
+    def _db_inclusion(
+        self,
+        pair: tuple[TableProfile, ColumnProfile, TableProfile, ColumnProfile, float, float],
+        cap: int,
+    ) -> tuple[int, int] | None:
+        """Containment of a child sample in the *entire* parent column.
+
+        Returns ``(sampled distinct child values, how many exist in the
+        parent)``, or ``None`` if the query failed or timed out.
+        """
+        child_table, child_col, parent_table, parent_col, _, _ = pair
+        dialect = self.db.dialect
+
+        def qualified(table: TableProfile) -> str:
+            name = quote_identifier(table.name, dialect)
+            return f"{quote_identifier(table.schema, dialect)}.{name}" if table.schema else name
+
+        ccol = quote_identifier(child_col.name, dialect)
+        pcol = quote_identifier(parent_col.name, dialect)
+        value, parent_value = "s.v", pcol
+        if type_family(child_col.data_type) != type_family(parent_col.data_type):
+            value, parent_value = "CAST(s.v AS TEXT)", f"CAST({pcol} AS TEXT)"
+
+        sql = (
+            f"WITH s AS (SELECT DISTINCT {ccol} AS v FROM {qualified(child_table)} "
+            f"WHERE {ccol} IS NOT NULL LIMIT {cap}) "
+            f"SELECT (SELECT COUNT(*) FROM s), "
+            f"(SELECT COUNT(*) FROM s WHERE {value} IN "
+            f"(SELECT {parent_value} FROM {qualified(parent_table)} WHERE {pcol} IS NOT NULL))"
+        )
+        result = self.db.execute(sql, row_limit=1)
+        if not result.ok or not result.rows:
+            log.debug(
+                "In-database inclusion check failed for %s -> %s: %s",
+                child_col.qualified_name, parent_col.qualified_name, result.error,
+            )
+            return None
+        total, matched = result.rows[0]
+        return int(total or 0), int(matched or 0)
+
+    def _sample_column(self, table: TableProfile, col: ColumnProfile, cap: int) -> None:
+        """Fetch up to ``cap`` distinct values for one column."""
         if col.qualified_name in self._samples:
             return
 
@@ -727,7 +929,6 @@ class Explorer:
         if table.schema:
             qtable = f"{quote_identifier(table.schema, dialect)}.{qtable}"
         qcol = quote_identifier(col.name, dialect)
-        cap = self.settings.distinct_sample_limit
 
         result = self.db.execute(
             f"SELECT DISTINCT {qcol} FROM {qtable} "

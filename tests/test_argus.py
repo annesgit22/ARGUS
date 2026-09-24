@@ -39,7 +39,7 @@ from argus.agents.retriever import SchemaRetriever, question_tokens
 from argus.agents.schema_graph import SchemaGraph, edge_weight
 from argus.benchmarks.evaluate import declared_foreign_keys, results_match
 from argus.benchmarks.loader import parse_examples
-from argus.config import Settings
+from argus.config import ExplorationSettings, Settings
 from argus.db import (
     Database,
     UnsafeQueryError,
@@ -350,6 +350,85 @@ class TestExplorer:
         finally:
             database.dispose()
         assert snapshot.table("a").row_count == 0
+
+
+class TestLargeTableInference:
+    """Relationships whose parent is too large to hold in memory.
+
+    The sample limits are shrunk so a few thousand rows exercise the same
+    paths as a production-sized table.
+    """
+
+    SETTINGS = dict(distinct_sample_limit=50, distinct_sample_fraction=0.01, distinct_sample_max=200)
+
+    @staticmethod
+    def _explore(tmp_path, build, **settings) -> set[str]:
+        path = tmp_path / "large.sqlite"
+        conn = sqlite3.connect(str(path))
+        build(conn)
+        conn.commit()
+        conn.close()
+        database = Database(str(path))
+        try:
+            snapshot = Explorer(database, ExplorationSettings(**settings)).explore()
+        finally:
+            database.dispose()
+        return {r.key for r in snapshot.relationships}
+
+    def test_parent_larger_than_the_sample_is_still_found(self, tmp_path):
+        # Two independent 200-value slices of a 3,000-value key barely
+        # overlap; the child sample must be checked against the whole parent.
+        def build(conn):
+            conn.execute("CREATE TABLE customers (customer_id TEXT, name TEXT)")
+            conn.execute("CREATE TABLE orders (order_id TEXT, customer_id TEXT)")
+            conn.executemany(
+                "INSERT INTO customers VALUES (?, ?)",
+                [(f"c{i:05x}", f"name {i}") for i in range(3000)],
+            )
+            conn.executemany(
+                "INSERT INTO orders VALUES (?, ?)",
+                [(f"o{i:05x}", f"c{(i * 7919) % 3000:05x}") for i in range(3000)],
+            )
+
+        found = self._explore(tmp_path, build, **self.SETTINGS)
+        assert "orders.customer_id->customers.customer_id" in found
+
+    def test_one_to_one_pair_points_at_the_owning_table(self, tmp_path):
+        # Identical value sets in both directions: the table named after the
+        # column is the parent.
+        def build(conn):
+            conn.execute("CREATE TABLE orders (order_id TEXT, customer_id TEXT)")
+            conn.execute("CREATE TABLE customers (customer_id TEXT, city TEXT)")
+            conn.executemany(
+                "INSERT INTO orders VALUES (?, ?)",
+                [(f"o{i:04x}", f"c{i:04x}") for i in range(500)],
+            )
+            conn.executemany(
+                "INSERT INTO customers VALUES (?, ?)",
+                [(f"c{i:04x}", f"city {i % 40}") for i in range(500)],
+            )
+
+        found = self._explore(tmp_path, build)
+        assert "orders.customer_id->customers.customer_id" in found
+        assert "customers.customer_id->orders.customer_id" not in found
+
+    def test_orphaned_child_values_do_not_block_inference(self, tmp_path):
+        # 100 categories referenced, 95 of them present in the lookup table:
+        # the child domain is larger than the parent's but still 95% included.
+        def build(conn):
+            conn.execute("CREATE TABLE categories (category_code TEXT, label TEXT)")
+            conn.execute("CREATE TABLE products (product_id TEXT, category_code TEXT)")
+            conn.executemany(
+                "INSERT INTO categories VALUES (?, ?)",
+                [(f"cat{i:03d}", f"label {i}") for i in range(95)],
+            )
+            conn.executemany(
+                "INSERT INTO products VALUES (?, ?)",
+                [(f"p{i:05d}", f"cat{i % 100:03d}") for i in range(2000)],
+            )
+
+        found = self._explore(tmp_path, build)
+        assert "products.category_code->categories.category_code" in found
 
 
 # ------------------------------------------------------------- fingerprints

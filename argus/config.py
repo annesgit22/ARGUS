@@ -46,9 +46,23 @@ def _env_float(name: str, default: float) -> float:
 class ExplorationSettings:
     """Tunables for the deterministic exploration algorithms."""
 
-    # Number of distinct values sampled per column when profiling.
+    # Minimum number of distinct values sampled per column for overlap tests.
+    # The sample grows with the table (distinct_sample_fraction of its rows)
+    # up to distinct_sample_max. Parent columns larger than the maximum are
+    # checked in the database rather than from a sample.
     distinct_sample_limit: int = field(
         default_factory=lambda: _env_int("ARGUS_DISTINCT_SAMPLE_LIMIT", 5000)
+    )
+    distinct_sample_fraction: float = field(
+        default_factory=lambda: _env_float("ARGUS_DISTINCT_SAMPLE_FRACTION", 0.10)
+    )
+    distinct_sample_max: int = field(
+        default_factory=lambda: _env_int("ARGUS_DISTINCT_SAMPLE_MAX", 50_000)
+    )
+    # In-database containment checks per child column, most promising parent
+    # first. Bounds runtime on wide schemas.
+    max_db_checks_per_column: int = field(
+        default_factory=lambda: _env_int("ARGUS_MAX_DB_CHECKS_PER_COLUMN", 5)
     )
     # Number of example values kept for display / LLM context.
     example_value_count: int = field(

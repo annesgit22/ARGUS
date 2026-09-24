@@ -27,6 +27,17 @@ from .memory import Memory
 
 log = logging.getLogger("argus.drift")
 
+#: What a caller needs to diff against a previous observation of its own:
+#: the combined fingerprint, the per-table fingerprints, and the table
+#: profiles those fingerprints were taken from.
+Baseline = tuple[str, dict[str, str], dict[str, TableProfile]]
+
+
+def baseline_from(tables: dict[str, TableProfile]) -> Baseline:
+    """Package a structural snapshot as a baseline for the next check."""
+    prints = {name: t.fingerprint for name, t in tables.items()}
+    return _combine(prints), prints, dict(tables)
+
 
 def structural_snapshot(database: Database) -> dict[str, TableProfile]:
     """Read table structure from the catalog, without touching any rows.
@@ -117,22 +128,48 @@ class DriftDetector:
         self.db = database
         self.memory = memory
 
-    def check(self, *, invalidate: bool = True) -> DriftReport:
-        """Detect drift for this database and, by default, stale its knowledge."""
+    def check(
+        self,
+        *,
+        invalidate: bool = True,
+        baseline: Baseline | None = None,
+        current_tables: dict[str, TableProfile] | None = None,
+    ) -> DriftReport:
+        """Detect drift for this database and, by default, stale its knowledge.
+
+        By default the comparison is against what memory last recorded. A caller
+        that keeps its own baseline — the live listener re-reads the catalog every
+        few seconds — can pass ``baseline`` as (fingerprint, per-table
+        fingerprints, table profiles) to compare against that instead. That
+        matters because memory's baseline moves whenever a snapshot is saved: a
+        re-exploration landing between two polls would otherwise leave the poller
+        seeing a changed fingerprint but an empty diff, reporting a real change
+        as no change at all.
+        """
         database_id = self.db.database_id
         report = DriftReport(database_id=database_id)
 
-        current_tables = structural_snapshot(self.db)
+        if current_tables is None:
+            current_tables = structural_snapshot(self.db)
         current_prints = {name: t.fingerprint for name, t in current_tables.items()}
         report.current_fingerprint = _combine(current_prints)
 
-        recorded = self.memory.last_fingerprint(database_id)
-        if recorded is None:
-            # Nothing to compare against: this is a first sighting, not drift.
-            report.changed = False
-            return report
+        if baseline is not None:
+            previous_fingerprint, previous_prints, stored_tables = baseline
+        else:
+            recorded = self.memory.last_fingerprint(database_id)
+            if recorded is None:
+                # Nothing to compare against: this is a first sighting, not drift.
+                report.changed = False
+                return report
+            previous_fingerprint, previous_prints = recorded
+            # For tables present in both, what *changed* is worked out by
+            # comparing the stored snapshot's columns against the live ones.
+            stored = self.memory.load_snapshot(database_id)
+            stored_tables = (
+                {t.qualified_name: t for t in stored.tables} if stored else {}
+            )
 
-        previous_fingerprint, previous_prints = recorded
         report.previous_fingerprint = previous_fingerprint
 
         if previous_fingerprint == report.current_fingerprint:
@@ -144,13 +181,6 @@ class DriftDetector:
 
         report.added_tables = sorted(current_names - previous_names)
         report.dropped_tables = sorted(previous_names - current_names)
-
-        # For tables present in both, work out *what* changed by comparing the
-        # stored snapshot's columns against the live ones.
-        stored = self.memory.load_snapshot(database_id)
-        stored_tables = (
-            {t.qualified_name: t for t in stored.tables} if stored else {}
-        )
 
         for name in sorted(previous_names & current_names):
             if previous_prints.get(name) == current_prints.get(name):

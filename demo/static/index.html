@@ -1,0 +1,2000 @@
+<title>ARGUS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+
+<style>
+/* ── LIGHT (default) ── */
+:root {
+  --bg: #f0eeea;
+  --surface: #ffffff;
+  --surface-raised: #f7f5f2;
+  --border: #d8d4cd;
+  --border-strong: #b8b2aa;
+  /* Pure-black text scale for projection legibility */
+  --text: #0a0908;
+  --text-muted: #383330;
+  --text-faint: #6b6560;
+  --accent: #bf5c1a;
+  --accent-hover: #a34d14;
+  --accent-subtle: #f5ebe0;
+  --accent-subtle-border: #e0c8a8;
+  --green: #1a5c38;
+  --green-bg: #dff0e8;
+  --red: #8c1f1f;
+  --red-bg: #f5e0e0;
+  --yellow: #6b4d00;
+  --yellow-bg: #f5edcc;
+  --sidebar-w: 220px;
+  --font: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+/* ── DARK (system preference) ── */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111111;
+    --surface: #1a1a1a;
+    --surface-raised: #222222;
+    --border: #2e2e2e;
+    --border-strong: #444444;
+    /* Pure-white text scale for projection legibility */
+    --text: #ffffff;
+    --text-muted: #cccccc;
+    --text-faint: #888888;
+    --accent: #e0712a;
+    --accent-hover: #e87e38;
+    --accent-subtle: #2a1a0a;
+    --accent-subtle-border: #4a2e10;
+    --green: #4db87a;
+    --green-bg: #0a1f12;
+    --red: #e05050;
+    --red-bg: #1f0a0a;
+    --yellow: #d4a820;
+    --yellow-bg: #1a1400;
+  }
+}
+
+/* ── DARK (explicit toggle) ── */
+:root[data-theme="dark"] {
+  --bg: #111111;
+  --surface: #1a1a1a;
+  --surface-raised: #222222;
+  --border: #2e2e2e;
+  --border-strong: #444444;
+  --text: #ffffff;
+  --text-muted: #cccccc;
+  --text-faint: #888888;
+  --accent: #e0712a;
+  --accent-hover: #e87e38;
+  --accent-subtle: #2a1a0a;
+  --accent-subtle-border: #4a2e10;
+  --green: #4db87a;
+  --green-bg: #0a1f12;
+  --red: #e05050;
+  --red-bg: #1f0a0a;
+  --yellow: #d4a820;
+  --yellow-bg: #1a1400;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.5;
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* ── SIDEBAR ── */
+.sidebar {
+  width: var(--sidebar-w);
+  min-width: var(--sidebar-w);
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.sidebar-logo {
+  padding: 20px 18px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.logo-wordmark {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--text);
+  text-transform: uppercase;
+}
+.logo-sub {
+  font-size: 10px;
+  color: var(--text-faint);
+  letter-spacing: 0.04em;
+  margin-top: 2px;
+  text-transform: uppercase;
+}
+
+.sidebar-nav {
+  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.nav-btn {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 10px;
+  border-radius: 5px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+  transition: background 0.1s, color 0.1s;
+}
+.nav-btn:hover { background: var(--surface-raised); color: var(--text); }
+.nav-btn.active { background: var(--accent-subtle); color: var(--accent); }
+.nav-btn.active .nav-icon { opacity: 1; }
+.nav-icon { opacity: 0.55; font-size: 14px; line-height: 1; }
+
+.sidebar-connect {
+  margin-top: auto;
+  padding: 12px 14px 16px;
+  border-top: 1px solid var(--border);
+}
+.db-status {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 10px;
+}
+.status-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--border-strong);
+  flex-shrink: 0;
+  transition: background 0.3s;
+}
+.status-dot.online { background: var(--green); }
+.status-dot.loading { background: var(--yellow); animation: pulse 1s infinite; }
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+.status-label { font-size: 11.5px; color: var(--text-muted); font-weight: 500; }
+.status-detail { font-size: 10.5px; color: var(--text-faint); margin-top: 2px; word-break: break-all; }
+
+.db-input-wrap { margin-bottom: 8px; }
+.db-input-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-faint); margin-bottom: 4px; }
+.db-input {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface-raised);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  outline: none;
+  resize: none;
+  line-height: 1.5;
+}
+.db-input:focus { border-color: var(--accent); }
+.db-input::placeholder { color: var(--text-faint); font-family: var(--font); }
+
+.known-dbs { margin-bottom: 8px; }
+.known-dbs-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-faint); margin-bottom: 4px; }
+.known-db-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: background 0.08s;
+}
+.known-db-item:hover { background: var(--surface-raised); }
+.known-db-name { font-size: 10.5px; font-family: var(--mono); color: var(--text-muted); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.known-db-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--border-strong); flex-shrink: 0; }
+.known-db-dot.active-db { background: var(--green); }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 5px;
+  border: none;
+  cursor: pointer;
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 600;
+  transition: background 0.12s, opacity 0.12s;
+  white-space: nowrap;
+}
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn-primary { background: var(--accent); color: #fff; width: 100%; }
+.btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+.btn-ghost:hover:not(:disabled) { border-color: var(--border-strong); color: var(--text); }
+.btn-danger { background: var(--red-bg); color: var(--red); border: 1px solid transparent; }
+.btn-danger:hover:not(:disabled) { opacity: 0.85; }
+
+.progress-bar {
+  height: 3px;
+  background: var(--border);
+  border-radius: 2px;
+  margin-top: 8px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 2px;
+  transition: width 0.4s ease;
+  width: 0%;
+}
+
+/* ── MAIN ── */
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.topbar {
+  height: 44px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  gap: 16px;
+  background: var(--surface);
+}
+.topbar-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+.topbar-meta {
+  font-size: 11.5px;
+  color: var(--text-faint);
+  font-family: var(--mono);
+}
+.topbar-spacer { flex: 1; }
+
+.view { display: none; flex: 1; overflow: hidden; }
+.view.active { display: flex; }
+
+/* ── EXPLORER ── */
+#view-explorer {
+  flex-direction: row;
+}
+.table-list-panel {
+  width: 220px;
+  min-width: 220px;
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  overflow: hidden;
+}
+.panel-header {
+  padding: 12px 14px 10px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.panel-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-faint);
+}
+.panel-count {
+  font-size: 11px;
+  font-weight: 600;
+  font-family: var(--mono);
+  color: var(--text-muted);
+}
+.table-search {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.table-search input {
+  width: 100%;
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface-raised);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 12px;
+  outline: none;
+}
+.table-search input:focus { border-color: var(--accent); }
+.table-search input::placeholder { color: var(--text-faint); }
+.table-items {
+  overflow-y: auto;
+  flex: 1;
+}
+.table-item {
+  padding: 8px 14px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+  gap: 6px;
+  transition: background 0.08s;
+}
+.table-item:hover { background: var(--surface-raised); }
+.table-item.selected { background: var(--accent-subtle); border-left: 2px solid var(--accent); padding-left: 12px; }
+.table-name { font-size: 12.5px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.table-rows {
+  font-size: 10.5px;
+  font-family: var(--mono);
+  color: var(--text-faint);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.table-detail-panel {
+  flex: 1;
+  overflow-y: auto;
+  background: var(--bg);
+  padding: 24px 28px;
+}
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  gap: 10px;
+  color: var(--text-faint);
+}
+.empty-icon { font-size: 36px; opacity: 0.4; }
+.empty-msg { font-size: 13px; font-weight: 500; }
+.empty-sub { font-size: 12px; }
+
+.detail-header {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.detail-name {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text);
+}
+.detail-meta { font-size: 12px; color: var(--text-muted); }
+
+.stat-row {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+.stat-chip {
+  padding: 5px 10px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+}
+.stat-val { font-size: 14px; font-weight: 700; font-family: var(--mono); color: var(--text); }
+.stat-lbl { font-size: 10.5px; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.04em; }
+
+.section-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-faint);
+  margin-bottom: 10px;
+}
+
+.col-table-wrap { overflow-x: auto; margin-bottom: 28px; }
+.col-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+  font-size: 12px;
+}
+.col-table th {
+  padding: 8px 12px;
+  text-align: left;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-faint);
+  background: var(--surface-raised);
+  border-bottom: 1px solid var(--border);
+}
+.col-table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  vertical-align: middle;
+}
+.col-table tr:last-child td { border-bottom: none; }
+.col-table tr:hover td { background: var(--surface-raised); }
+.col-name { font-family: var(--mono); font-size: 12px; font-weight: 500; }
+.type-badge {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-size: 10px;
+  font-family: var(--mono);
+  font-weight: 500;
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+.pk-badge {
+  display: inline-block;
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-size: 9.5px;
+  font-weight: 700;
+  background: var(--accent-subtle);
+  color: var(--accent);
+  border: 1px solid var(--accent-subtle-border);
+  margin-left: 4px;
+  letter-spacing: 0.03em;
+}
+.uniq-badge {
+  display: inline-block;
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-size: 9.5px;
+  font-weight: 700;
+  background: var(--green-bg);
+  color: var(--green);
+  margin-left: 4px;
+  letter-spacing: 0.03em;
+}
+.mini-bar-cell { min-width: 120px; }
+.mini-bar-wrap { display: flex; flex-direction: column; gap: 3px; }
+.mini-bar-row { display: flex; align-items: center; gap: 6px; font-size: 10.5px; }
+.mini-bar-label { color: var(--text-faint); width: 40px; text-align: right; flex-shrink: 0; font-family: var(--mono); }
+.mini-bar-track { flex: 1; height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+.mini-bar-fill { height: 100%; border-radius: 2px; }
+.bar-null { background: var(--red); opacity: 0.7; }
+.bar-distinct { background: var(--accent); opacity: 0.8; }
+
+.rels-list { display: flex; flex-direction: column; gap: 6px; }
+.rel-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  overflow: hidden;
+  font-size: 12px;
+}
+.rel-card-header {
+  padding: 9px 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rel-key { font-family: var(--mono); font-size: 11.5px; color: var(--text); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rel-conf {
+  font-size: 10.5px;
+  font-family: var(--mono);
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+.conf-high { background: var(--green-bg); color: var(--green); }
+.conf-mid  { background: var(--yellow-bg); color: var(--yellow); }
+.conf-low  { background: var(--red-bg); color: var(--red); }
+.rel-declared-badge {
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 2px 5px;
+  border-radius: 3px;
+  background: var(--surface-raised);
+  color: var(--text-faint);
+  border: 1px solid var(--border);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+.rel-evidence {
+  padding: 8px 14px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-raised);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.ev-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 70px;
+}
+.ev-label { font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-faint); font-weight: 700; }
+.ev-bar-row { display: flex; align-items: center; gap: 5px; }
+.ev-bar-track { width: 52px; height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+.ev-bar-fill  { height: 100%; border-radius: 2px; background: var(--accent); }
+.ev-val { font-size: 10.5px; font-family: var(--mono); color: var(--text-muted); font-weight: 600; }
+.ev-sources { display: flex; flex-wrap: wrap; gap: 3px; }
+.ev-source-tag {
+  font-size: 9.5px; font-weight: 700; padding: 1px 5px; border-radius: 3px;
+  text-transform: uppercase; letter-spacing: 0.03em;
+  background: var(--accent-subtle); color: var(--accent);
+  border: 1px solid var(--accent-subtle-border);
+}
+.ev-note { font-size: 10.5px; color: var(--text-faint); font-style: italic; flex: 1 1 100%; margin-top: 2px; }
+
+/* ── GRAPH ── */
+#view-graph {
+  flex-direction: column;
+  position: relative;
+}
+.graph-canvas-wrap {
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+}
+#graph-svg {
+  width: 100%;
+  height: 100%;
+  background: var(--bg);
+}
+.graph-controls {
+  position: absolute;
+  bottom: 20px;
+  right: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  z-index: 10;
+}
+.graph-ctrl-btn {
+  width: 30px; height: 30px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 15px;
+  color: var(--text-muted);
+  font-family: var(--mono);
+  transition: color 0.1s, border-color 0.1s;
+}
+.graph-ctrl-btn:hover { color: var(--text); border-color: var(--border-strong); }
+.graph-legend {
+  position: absolute;
+  bottom: 20px;
+  left: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 14px;
+  font-size: 11px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.legend-row { display: flex; align-items: center; gap: 8px; color: var(--text-muted); }
+.legend-line { width: 22px; height: 2px; }
+.legend-line.declared { background: var(--accent); }
+.legend-line.inferred { background: var(--accent); opacity: 0.45; border-top: 2px dashed var(--accent); background: transparent; }
+.legend-circle { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); opacity: 0.5; }
+.graph-tooltip {
+  position: absolute;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  padding: 10px 14px;
+  font-size: 11.5px;
+  pointer-events: none;
+  z-index: 20;
+  max-width: 240px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+  display: none;
+}
+.tooltip-title { font-weight: 700; font-size: 12px; margin-bottom: 4px; }
+.tooltip-row { color: var(--text-muted); display: flex; gap: 6px; }
+.tooltip-key { color: var(--text-faint); }
+
+/* ── DRIFT ── */
+#view-drift {
+  flex-direction: column;
+  overflow-y: auto;
+  padding: 24px 28px;
+  background: var(--bg);
+  gap: 20px;
+}
+.drift-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.drift-title { font-size: 18px; font-weight: 700; }
+.drift-spacer { flex: 1; }
+.drift-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.fingerprint-row {
+  display: flex;
+  gap: 12px;
+  align-items: stretch;
+  flex-wrap: wrap;
+}
+.fp-card {
+  flex: 1;
+  min-width: 220px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 14px 16px;
+}
+.fp-label { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-faint); margin-bottom: 6px; }
+.fp-value {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--text-muted);
+  word-break: break-all;
+  letter-spacing: 0.03em;
+}
+.fp-time { font-size: 10.5px; color: var(--text-faint); margin-top: 4px; }
+
+.drift-summary-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 16px 18px;
+}
+.drift-summary-ok { color: var(--green); font-weight: 600; font-size: 13.5px; display: flex; align-items: center; gap: 8px; }
+.drift-summary-changed { color: var(--accent); font-weight: 600; font-size: 13.5px; display: flex; align-items: center; gap: 8px; }
+.drift-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 4px; }
+
+.diff-section { display: flex; flex-direction: column; gap: 6px; }
+.diff-group { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.diff-group-header {
+  padding: 9px 14px;
+  background: var(--surface-raised);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.diff-badge {
+  padding: 2px 7px;
+  border-radius: 10px;
+  font-size: 10.5px;
+  font-weight: 700;
+  font-family: var(--mono);
+}
+.diff-added { background: var(--green-bg); color: var(--green); }
+.diff-dropped { background: var(--red-bg); color: var(--red); }
+.diff-changed { background: var(--yellow-bg); color: var(--yellow); }
+.diff-item {
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+}
+.diff-item:last-child { border-bottom: none; }
+.diff-sym { font-family: var(--mono); font-weight: 700; font-size: 13px; width: 14px; flex-shrink: 0; }
+.sym-add { color: var(--green); }
+.sym-drop { color: var(--red); }
+.sym-change { color: var(--yellow); }
+.diff-item-name { font-family: var(--mono); font-size: 12px; color: var(--text); }
+.diff-item-detail { font-size: 11px; color: var(--text-faint); flex: 1; text-align: right; }
+.diff-invalidated {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  padding: 10px 14px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-raised);
+}
+
+.drift-idle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  gap: 10px;
+  color: var(--text-faint);
+}
+.drift-idle-icon { font-size: 28px; opacity: 0.5; }
+
+/* monitor badge */
+.monitor-badge {
+  display: flex; align-items: center; gap: 7px;
+  padding: 5px 11px;
+  border-radius: 20px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border: 1px solid transparent;
+  transition: background 0.3s;
+}
+.monitor-inactive { background: var(--surface-raised); border-color: var(--border); color: var(--text-faint); }
+.monitor-polling  { background: var(--yellow-bg); border-color: var(--border); color: var(--yellow); }
+.monitor-trigger  { background: var(--green-bg); border-color: var(--border); color: var(--green); }
+.monitor-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: currentColor; flex-shrink: 0;
+}
+.monitor-polling .monitor-dot  { animation: pulse 1.5s infinite; }
+.monitor-trigger .monitor-dot  { animation: pulse 2s infinite; }
+
+/* event log */
+#event-log-wrap { flex-shrink: 0; }
+#event-log {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+  max-height: 200px;
+  overflow-y: auto;
+}
+.event-row {
+  display: flex; align-items: baseline; gap: 10px;
+  padding: 7px 14px;
+  border-bottom: 1px solid var(--border);
+  font-size: 11.5px;
+  animation: fadeIn 0.3s ease;
+}
+.event-row:last-child { border-bottom: none; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.event-time { font-family: var(--mono); font-size: 10.5px; color: var(--text-faint); white-space: nowrap; flex-shrink: 0; }
+.event-type { font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 10px; white-space: nowrap; flex-shrink: 0; }
+.event-ddl     { background: var(--yellow-bg); color: var(--yellow); }
+.event-clean   { background: var(--green-bg); color: var(--green); }
+.event-drift   { background: var(--red-bg); color: var(--red); }
+.event-monitor { background: var(--surface-raised); color: var(--text-faint); }
+.event-msg { color: var(--text-muted); flex: 1; }
+
+/* ── LOADING OVERLAY ── */
+.loading-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.35);
+  backdrop-filter: blur(2px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  gap: 14px;
+}
+.loading-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 28px 36px;
+  text-align: center;
+  min-width: 260px;
+}
+.loading-spinner {
+  width: 28px; height: 28px;
+  border: 2.5px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  margin: 0 auto 12px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-msg { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+.loading-sub { font-size: 11.5px; color: var(--text-muted); }
+
+/* scrollbars */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-faint); }
+
+/* graph SVG styles */
+.node circle { cursor: pointer; transition: r 0.15s; }
+.node text { pointer-events: none; fill: var(--text); font-family: 'Plus Jakarta Sans', sans-serif; font-size: 11px; font-weight: 600; }
+.link { stroke-opacity: 0.7; transition: stroke-opacity 0.15s; }
+.link:hover { stroke-opacity: 1; }
+
+/* ── GRAPH SIDE PANEL ── */
+#view-graph { flex-direction: row; }
+.graph-canvas-wrap { flex: 1; position: relative; overflow: hidden; }
+.graph-side-panel {
+  width: 260px;
+  min-width: 260px;
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.gsp-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.gsp-tab {
+  flex: 1;
+  padding: 9px 4px;
+  border: none;
+  background: transparent;
+  font-family: var(--font);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: color 0.1s;
+}
+.gsp-tab:hover { color: var(--text); }
+.gsp-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+.gsp-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px;
+}
+
+/* analytics */
+.analytics-section { margin-bottom: 18px; }
+.analytics-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-faint); margin-bottom: 8px; }
+.analytics-stat { display: flex; justify-content: space-between; align-items: baseline; padding: 5px 0; border-bottom: 1px solid var(--border); font-size: 12px; }
+.analytics-stat:last-child { border-bottom: none; }
+.analytics-stat-val { font-family: var(--mono); font-weight: 700; font-size: 13px; color: var(--text); }
+.component-pill {
+  display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px;
+}
+.comp-chip {
+  font-size: 10px; font-family: var(--mono);
+  padding: 2px 6px; border-radius: 10px;
+  background: var(--accent-subtle); color: var(--accent);
+  border: 1px solid var(--accent-subtle-border);
+}
+.orphan-chip {
+  font-size: 10px; font-family: var(--mono);
+  padding: 2px 6px; border-radius: 10px;
+  background: var(--red-bg); color: var(--red);
+}
+.top-table-row {
+  display: flex; align-items: center; gap: 6px; padding: 5px 0;
+  border-bottom: 1px solid var(--border); font-size: 11.5px;
+}
+.top-table-row:last-child { border-bottom: none; }
+.top-table-name { font-family: var(--mono); font-size: 11px; flex: 1; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.top-table-deg { font-family: var(--mono); font-size: 11px; color: var(--text-muted); }
+
+/* memory */
+.hyp-stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 16px; }
+.hyp-stat-card {
+  padding: 8px 10px; border: 1px solid var(--border); border-radius: 5px; background: var(--surface-raised);
+}
+.hyp-stat-val { font-size: 16px; font-weight: 700; font-family: var(--mono); color: var(--text); }
+.hyp-stat-lbl { font-size: 10px; color: var(--text-faint); margin-top: 1px; }
+.hyp-list { display: flex; flex-direction: column; gap: 5px; }
+.hyp-item {
+  padding: 7px 10px; border: 1px solid var(--border); border-radius: 4px;
+  background: var(--surface-raised); font-size: 11px;
+}
+.hyp-subject { font-family: var(--mono); font-size: 11px; font-weight: 600; color: var(--text); margin-bottom: 3px; }
+.hyp-meta { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.hyp-kind { font-size: 9.5px; padding: 1px 5px; border-radius: 3px; font-weight: 700; letter-spacing: 0.03em;
+  background: var(--surface); border: 1px solid var(--border); color: var(--text-faint); }
+.hyp-status-proposed { color: var(--text-muted); }
+.hyp-status-confirmed { color: var(--green); }
+.hyp-status-stale { color: var(--yellow); }
+.hyp-status-refuted { color: var(--red); }
+.hyp-conf { font-family: var(--mono); font-size: 10px; color: var(--text-faint); margin-left: auto; }
+
+/* join path */
+.path-input {
+  width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px;
+  background: var(--surface-raised); color: var(--text); font-family: var(--mono);
+  font-size: 11.5px; outline: none;
+}
+.path-input:focus { border-color: var(--accent); }
+.path-chain { display: flex; flex-direction: column; gap: 0; }
+.path-node {
+  padding: 8px 12px; background: var(--accent-subtle); border: 1px solid var(--accent-subtle-border);
+  border-radius: 5px; font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--accent);
+  text-align: center;
+}
+.path-edge {
+  padding: 5px 12px; font-size: 10.5px; color: var(--text-muted);
+  text-align: center; font-family: var(--mono);
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+.path-edge::before, .path-edge::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.path-conf { font-size: 10px; color: var(--text-faint); text-align: center; margin-top: 10px; font-family: var(--mono); }
+.path-none { font-size: 12px; color: var(--text-faint); text-align: center; padding: 16px 0; }
+</style>
+
+<!-- LOADING OVERLAY -->
+<div class="loading-overlay" id="loading-overlay" hidden>
+  <div class="loading-box">
+    <div class="loading-spinner"></div>
+    <div class="loading-msg" id="loading-msg">Exploring database…</div>
+    <div class="loading-sub" id="loading-sub">Cataloguing tables and profiling columns</div>
+    <div class="progress-bar" style="margin-top:12px;"><div class="progress-fill" id="loading-progress"></div></div>
+  </div>
+</div>
+
+<!-- GRAPH TOOLTIP -->
+<div class="graph-tooltip" id="graph-tooltip">
+  <div class="tooltip-title" id="tt-title"></div>
+  <div id="tt-body"></div>
+</div>
+
+<div class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-wordmark">ARGUS</div>
+    <div class="logo-sub">Schema Intelligence</div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <button class="nav-btn active" data-view="explorer" onclick="switchView('explorer')">
+      <span class="nav-icon">⊞</span> Explorer
+    </button>
+    <button class="nav-btn" data-view="graph" onclick="switchView('graph')">
+      <span class="nav-icon">◎</span> Schema Graph
+    </button>
+    <button class="nav-btn" data-view="drift" onclick="switchView('drift')">
+      <span class="nav-icon">⟁</span> Drift Detection
+    </button>
+  </nav>
+
+  <div class="sidebar-connect">
+    <div class="db-status">
+      <div class="status-dot" id="status-dot"></div>
+      <div>
+        <div class="status-label" id="status-label">Not connected</div>
+        <div class="status-detail" id="status-detail"></div>
+      </div>
+    </div>
+
+    <div class="db-input-wrap">
+      <div class="db-input-label">Database</div>
+      <textarea class="db-input" id="db-target" rows="2"
+        placeholder="path/to/db.sqlite&#10;or postgresql://user:pw@host/db"
+        onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();handleConnect();}"></textarea>
+    </div>
+
+    <div class="known-dbs" id="known-dbs-section" hidden>
+      <div class="known-dbs-label">Recent</div>
+      <div id="known-dbs-list"></div>
+    </div>
+
+    <button class="btn btn-primary" id="connect-btn" onclick="handleConnect()">Connect &amp; Explore</button>
+    <div class="progress-bar" id="sidebar-progress-bar" hidden>
+      <div class="progress-fill" id="sidebar-progress-fill"></div>
+    </div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="topbar">
+    <span class="topbar-title" id="topbar-title">Select a view</span>
+    <span class="topbar-meta" id="topbar-meta"></span>
+    <span class="topbar-spacer"></span>
+    <button class="btn btn-ghost" id="topbar-refresh" onclick="handleRefresh()" style="font-size:11px;padding:5px 10px;" hidden>Refresh</button>
+    <button class="btn btn-ghost" id="theme-toggle" onclick="toggleTheme()" style="font-size:11px;padding:5px 10px;" title="Toggle dark/light mode">☀︎</button>
+  </div>
+
+  <!-- EXPLORER VIEW -->
+  <div class="view active" id="view-explorer">
+    <div class="table-list-panel">
+      <div class="panel-header">
+        <span class="panel-title">Tables</span>
+        <span class="panel-count" id="table-count">—</span>
+      </div>
+      <div class="table-search">
+        <input type="text" id="table-search" placeholder="Search tables…" oninput="filterTables(this.value)">
+      </div>
+      <div class="table-items" id="table-items">
+        <div class="empty-state" style="padding:30px 0;">
+          <div style="font-size:11.5px;color:var(--text-faint);">Connect to a database first</div>
+        </div>
+      </div>
+    </div>
+    <div class="table-detail-panel" id="table-detail">
+      <div class="empty-state">
+        <div class="empty-icon">□</div>
+        <div class="empty-msg">No table selected</div>
+        <div class="empty-sub">Click a table to view its schema and statistics</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GRAPH VIEW -->
+  <div class="view" id="view-graph">
+    <div class="graph-canvas-wrap">
+      <svg id="graph-svg"></svg>
+      <div class="graph-controls">
+        <div class="graph-ctrl-btn" onclick="graphZoom(1.25)" title="Zoom in">+</div>
+        <div class="graph-ctrl-btn" onclick="graphZoom(0.8)" title="Zoom out">−</div>
+        <div class="graph-ctrl-btn" onclick="graphReset()" title="Reset">⌂</div>
+      </div>
+      <div class="graph-legend">
+        <div class="legend-row"><div class="legend-line declared"></div> Declared FK</div>
+        <div class="legend-row"><div class="legend-line inferred"></div> Inferred FK</div>
+        <div class="legend-row"><div class="legend-circle"></div> Node size = row count</div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL: analytics + memory -->
+    <div class="graph-side-panel" id="graph-side-panel">
+      <!-- Tab bar -->
+      <div class="gsp-tabs">
+        <button class="gsp-tab active" data-tab="analytics" onclick="switchGraphTab('analytics')">Analytics</button>
+        <button class="gsp-tab" data-tab="memory" onclick="switchGraphTab('memory')">Memory</button>
+        <button class="gsp-tab" data-tab="path" onclick="switchGraphTab('path')">Join Path</button>
+      </div>
+
+      <!-- Analytics tab -->
+      <div class="gsp-body" id="gtab-analytics">
+        <div id="graph-analytics-content">
+          <div style="font-size:12px;color:var(--text-faint);padding:16px 0;">Connect to see graph analytics</div>
+        </div>
+      </div>
+
+      <!-- Memory tab -->
+      <div class="gsp-body" id="gtab-memory" hidden>
+        <div id="graph-memory-content">
+          <div style="font-size:12px;color:var(--text-faint);padding:16px 0;">Connect to see memory state</div>
+        </div>
+      </div>
+
+      <!-- Join Path tab -->
+      <div class="gsp-body" id="gtab-path" hidden>
+        <div class="path-form">
+          <div class="db-input-label" style="margin-bottom:4px;">From table</div>
+          <input class="path-input" id="path-from" list="path-table-list" placeholder="table name…">
+          <div class="db-input-label" style="margin:8px 0 4px;">To table</div>
+          <input class="path-input" id="path-to" list="path-table-list" placeholder="table name…">
+          <datalist id="path-table-list"></datalist>
+          <button class="btn btn-primary" style="margin-top:10px;" onclick="findJoinPath()">Find Path</button>
+        </div>
+        <div id="path-result" style="margin-top:14px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DRIFT VIEW -->
+  <div class="view" id="view-drift">
+    <div class="drift-header">
+      <div class="drift-title">Schema Drift Detection</div>
+      <div id="monitor-badge" class="monitor-badge monitor-inactive">
+        <span class="monitor-dot"></span>
+        <span id="monitor-label">Not monitoring</span>
+      </div>
+      <div class="drift-spacer"></div>
+      <div class="drift-actions">
+        <button class="btn btn-ghost" id="simulate-btn" onclick="handleSimulateDrift()" disabled>Simulate Schema Change</button>
+        <button class="btn btn-primary" id="drift-btn" onclick="handleDriftCheck()" disabled>Run Drift Check</button>
+      </div>
+    </div>
+
+    <!-- Live event log -->
+    <div id="event-log-wrap" hidden>
+      <div class="section-title" style="margin-bottom:8px;">Live Event Log</div>
+      <div id="event-log"></div>
+    </div>
+
+    <div id="drift-content">
+      <div class="drift-idle">
+        <div class="drift-idle-icon">⟁</div>
+        <div style="font-size:13px;font-weight:600;color:var(--text-muted);">Connect to enable drift detection</div>
+        <div style="font-size:12px;">ARGUS watches for DDL changes and compares structural fingerprints without reading data</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── STATE ───────────────────────────────────────────────────────────────────
+const S = {
+  connected: false,
+  tables: [],     // full table list from snapshot
+  filtered: [],   // after search
+  graphData: null,
+  currentTable: null,
+  driftReport: null,
+  pollTimer: null,
+  graphSim: null,
+  graphZoomBehavior: null,
+  graphRootG: null,
+  driftSimulated: false,
+};
+
+// ─── THEME ───────────────────────────────────────────────────────────────────
+function toggleTheme() {
+  const root = document.documentElement;
+  const isDark = root.getAttribute('data-theme') === 'dark' ||
+    (!root.getAttribute('data-theme') && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  root.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  document.getElementById('theme-toggle').textContent = isDark ? '☾' : '☀︎';
+  // Redraw graph so SVG text/stroke picks up new CSS vars
+  if (S.graphData && document.getElementById('view-graph').classList.contains('active')) drawGraph();
+}
+
+// ─── VIEW SWITCHING ──────────────────────────────────────────────────────────
+function switchView(name) {
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === name));
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + name));
+
+  const titles = { explorer: 'Database Explorer', graph: 'Schema Graph', drift: 'Drift Detection' };
+  document.getElementById('topbar-title').textContent = titles[name];
+  document.getElementById('topbar-refresh').hidden = name !== 'explorer';
+
+  if (name === 'graph' && S.connected && S.graphData) { drawGraph(); loadGraphAnalytics(); }
+  if (name === 'explorer') updateTopbarMeta();
+}
+
+function updateTopbarMeta() {
+  const el = document.getElementById('topbar-meta');
+  if (!S.connected) { el.textContent = ''; return; }
+  const tCount = S.tables.length;
+  const rCount = S.graphData ? S.graphData.edges.length : 0;
+  el.textContent = `${tCount} tables · ${rCount} relationships`;
+}
+
+// ─── CONNECT ─────────────────────────────────────────────────────────────────
+async function handleConnect() {
+  const target = document.getElementById('db-target').value.trim();
+  if (!target) {
+    document.getElementById('db-target').focus();
+    return;
+  }
+  const btn = document.getElementById('connect-btn');
+  btn.disabled = true;
+  setStatus('loading', 'Connecting…', '');
+  showProgress(0);
+
+  try {
+    const r = await fetch('/api/connect', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ target, force: false }),
+    });
+    if (!r.ok) { const e = await r.json(); throw new Error(e.detail); }
+    pollExploration();
+  } catch(err) {
+    btn.disabled = false;
+    setStatus('offline', 'Failed', err.message);
+  }
+}
+
+function showProgress(frac) {
+  const bar = document.getElementById('sidebar-progress-bar');
+  const fill = document.getElementById('sidebar-progress-fill');
+  bar.hidden = frac <= 0 || frac >= 1;
+  fill.style.width = Math.round(frac * 100) + '%';
+}
+
+function pollExploration() {
+  if (S.pollTimer) clearInterval(S.pollTimer);
+  S.pollTimer = setInterval(async () => {
+    try {
+      const r = await fetch('/api/progress');
+      const j = await r.json();
+      showProgress(j.fraction);
+      setStatus('loading', j.message, '');
+      document.getElementById('connect-btn').disabled = true;
+
+      if (!j.running) {
+        clearInterval(S.pollTimer);
+        showProgress(0);
+        if (j.error) {
+          setStatus('offline', 'Error', j.error.slice(0, 60));
+          document.getElementById('connect-btn').disabled = false;
+        } else {
+          await loadAll();
+        }
+      }
+    } catch(e) { /* network hiccup, keep polling */ }
+  }, 400);
+}
+
+async function loadAll() {
+  try {
+    const [snapR, graphR, statusR] = await Promise.all([
+      fetch('/api/schema'), fetch('/api/graph'), fetch('/api/status'),
+    ]);
+    const snap   = await snapR.json();
+    const graph  = await graphR.json();
+    const status = await statusR.json();
+
+    S.tables    = snap.tables || [];
+    S.filtered  = [...S.tables];
+    S.graphData = graph;
+    S.connected = true;
+
+    renderTableList();
+    updateTopbarMeta();
+    renderKnownDbs(status.known_databases || [], status.current_url);
+
+    const label = shortDbLabel(status.current_url || '');
+    setStatus('online', 'Connected', label);
+
+    document.getElementById('connect-btn').disabled = false;
+    document.getElementById('connect-btn').textContent = 'Re-explore';
+    document.getElementById('drift-btn').disabled = false;
+    document.getElementById('simulate-btn').disabled = !isSqlite(status.current_url || '');
+
+    populatePathDatalist();
+    if (document.getElementById('view-graph').classList.contains('active')) {
+      drawGraph();
+      loadGraphAnalytics();
+    }
+  } catch(err) {
+    setStatus('offline', 'Load failed', err.message);
+    document.getElementById('connect-btn').disabled = false;
+  }
+}
+
+function shortDbLabel(url) {
+  if (!url) return '';
+  if (url.startsWith('postgresql://') || url.startsWith('postgres://')) {
+    const m = url.match(/@([^/]+)\/(.+)$/);
+    return m ? `${m[2]} @ ${m[1]}` : url.slice(0, 40);
+  }
+  return url.split(/[\\/]/).pop() || url;
+}
+
+function isSqlite(url) {
+  return url && (url.startsWith('sqlite') || (!url.includes('://') && url.endsWith('.sqlite')));
+}
+
+function renderKnownDbs(list, activeUrl) {
+  const section = document.getElementById('known-dbs-section');
+  const el      = document.getElementById('known-dbs-list');
+  if (!list.length) { section.hidden = true; return; }
+  section.hidden = false;
+  el.innerHTML = list.slice(0, 6).map(db => {
+    const label = db.url ? shortDbLabel(db.url) : (db.database_id || '').slice(0, 30);
+    const isActive = db.url === activeUrl;
+    return `<div class="known-db-item" onclick="pickKnownDb(${JSON.stringify(db.url || '')})">
+      <div class="known-db-dot${isActive ? ' active-db' : ''}"></div>
+      <span class="known-db-name" title="${escHtml(db.url||'')}">${escHtml(label)}</span>
+    </div>`;
+  }).join('');
+}
+
+function pickKnownDb(url) {
+  if (!url) return;
+  document.getElementById('db-target').value = url;
+}
+
+async function handleRefresh() {
+  if (!S.connected) return;
+  if (S.currentTable) await loadTableDetail(S.currentTable);
+}
+
+// ─── STATUS ──────────────────────────────────────────────────────────────────
+function setStatus(state, label, detail) {
+  const dot = document.getElementById('status-dot');
+  dot.className = 'status-dot' + (state === 'online' ? ' online' : state === 'loading' ? ' loading' : '');
+  document.getElementById('status-label').textContent = label;
+  document.getElementById('status-detail').textContent = detail;
+}
+
+// ─── EXPLORER ────────────────────────────────────────────────────────────────
+function filterTables(q) {
+  const lq = q.toLowerCase();
+  S.filtered = q ? S.tables.filter(t => t.name.toLowerCase().includes(lq)) : [...S.tables];
+  renderTableList();
+}
+
+function renderTableList() {
+  const el = document.getElementById('table-items');
+  document.getElementById('table-count').textContent = S.filtered.length;
+  if (!S.filtered.length) {
+    el.innerHTML = '<div class="empty-state" style="padding:20px;"><div style="font-size:12px;color:var(--text-faint);">No tables found</div></div>';
+    return;
+  }
+  el.innerHTML = S.filtered.map(t => `
+    <div class="table-item${S.currentTable === t.name ? ' selected' : ''}" onclick="loadTableDetail('${escHtml(t.name)}')">
+      <span class="table-name">${escHtml(t.name)}</span>
+      <span class="table-rows">${fmtNum(t.row_count)}</span>
+    </div>
+  `).join('');
+}
+
+async function loadTableDetail(name) {
+  S.currentTable = name;
+  renderTableList();
+  const panel = document.getElementById('table-detail');
+  panel.innerHTML = '<div class="empty-state"><div class="loading-spinner" style="width:20px;height:20px;border-width:2px;"></div></div>';
+  try {
+    const r = await fetch(`/api/table/${encodeURIComponent(name)}`);
+    const d = await r.json();
+    renderTableDetail(d);
+  } catch(e) {
+    panel.innerHTML = `<div class="empty-state"><div class="empty-msg">Error loading table</div></div>`;
+  }
+}
+
+function renderTableDetail(d) {
+  const t = d.table;
+  const rels = d.relationships || [];
+  const panel = document.getElementById('table-detail');
+
+  const cols = t.columns || [];
+  const colRows = cols.map(c => {
+    const nullPct = Math.round((c.null_fraction || 0) * 100);
+    const distPct = Math.round((c.distinct_fraction || 0) * 100);
+    return `<tr>
+      <td><span class="col-name">${escHtml(c.name)}</span>${c.is_primary_key ? '<span class="pk-badge">PK</span>' : ''}${c.is_unique && !c.is_primary_key ? '<span class="uniq-badge">UQ</span>' : ''}</td>
+      <td><span class="type-badge">${escHtml(shortType(c.data_type))}</span></td>
+      <td style="color:var(--text-muted);font-family:var(--mono);font-size:11.5px;">${fmtNum(c.distinct_count)}</td>
+      <td class="mini-bar-cell">
+        <div class="mini-bar-wrap">
+          <div class="mini-bar-row">
+            <span class="mini-bar-label">${nullPct}%</span>
+            <div class="mini-bar-track"><div class="mini-bar-fill bar-null" style="width:${nullPct}%"></div></div>
+          </div>
+          <div class="mini-bar-row">
+            <span class="mini-bar-label">${distPct}%</span>
+            <div class="mini-bar-track"><div class="mini-bar-fill bar-distinct" style="width:${distPct}%"></div></div>
+          </div>
+        </div>
+      </td>
+      <td style="font-size:11px;color:var(--text-faint);font-family:var(--mono);">${(c.example_values||[]).slice(0,3).map(v=>`<span style="padding:1px 4px;background:var(--surface-raised);border:1px solid var(--border);border-radius:3px;margin-right:3px;">${escHtml(String(v).slice(0,20))}</span>`).join('')}</td>
+    </tr>`;
+  }).join('');
+
+  const relHtml = rels.length ? rels.map(r => renderRelCard(r)).join('')
+    : `<div style="font-size:12px;color:var(--text-faint);padding:12px 0;">No relationships found for this table</div>`;
+
+  panel.innerHTML = `
+    <div class="detail-header">
+      <div class="detail-name">${escHtml(t.name)}</div>
+      <div class="detail-meta">${t.schema ? escHtml(t.schema) + '.' : ''}${cols.length} columns</div>
+    </div>
+    <div class="stat-row">
+      <div class="stat-chip"><span class="stat-val">${fmtNum(t.row_count)}</span><span class="stat-lbl">rows</span></div>
+      <div class="stat-chip"><span class="stat-val">${cols.length}</span><span class="stat-lbl">columns</span></div>
+      <div class="stat-chip"><span class="stat-val">${(t.primary_key||[]).join(', ')||'—'}</span><span class="stat-lbl">primary key</span></div>
+      <div class="stat-chip"><span class="stat-val">${escHtml(t.fingerprint.slice(0,8))}…</span><span class="stat-lbl">fingerprint</span></div>
+    </div>
+
+    <div class="section-title">Columns</div>
+    <div class="col-table-wrap">
+      <table class="col-table">
+        <thead><tr><th>Name</th><th>Type</th><th>Distinct</th><th>Null / Distinct</th><th>Examples</th></tr></thead>
+        <tbody>${colRows}</tbody>
+      </table>
+    </div>
+
+    <div class="section-title">Relationships</div>
+    <div class="rels-list">${relHtml}</div>
+  `;
+}
+
+// ─── GRAPH ───────────────────────────────────────────────────────────────────
+let _zoomRef = null;
+
+function drawGraph() {
+  if (!S.graphData) return;
+  const svg = document.getElementById('graph-svg');
+  const W = svg.clientWidth || svg.parentElement.clientWidth;
+  const H = svg.clientHeight || svg.parentElement.clientHeight;
+  const d3svg = d3.select('#graph-svg');
+  d3svg.selectAll('*').remove();
+
+  const defs = d3svg.append('defs');
+  defs.append('marker').attr('id','arrowhead').attr('viewBox','0 -4 8 8').attr('refX',12).attr('refY',0)
+    .attr('markerWidth',6).attr('markerHeight',6).attr('orient','auto')
+    .append('path').attr('d','M0,-4L8,0L0,4').attr('fill','var(--accent)').attr('opacity','0.6');
+
+  const zoom = d3.zoom().scaleExtent([0.2, 4]).on('zoom', e => g.attr('transform', e.transform));
+  d3svg.call(zoom);
+  _zoomRef = { zoom, svg: d3svg };
+
+  const g = d3svg.append('g');
+  S.graphRootG = g;
+
+  const nodes = (S.graphData.nodes || []).map(n => ({...n}));
+  const edges = (S.graphData.edges || []).map(e => ({...e}));
+
+  const nodeById = Object.fromEntries(nodes.map(n => [n.id, n]));
+  const links = edges.map(e => ({
+    source: e.source,
+    target: e.target,
+    confidence: e.confidence,
+    declared: e.declared,
+    label: e.label,
+  }));
+
+  const maxRows = Math.max(...nodes.map(n => n.row_count || 0), 1);
+  const rScale = d3.scaleSqrt().domain([0, maxRows]).range([8, 26]);
+
+  const sim = d3.forceSimulation(nodes)
+    .force('link', d3.forceLink(links).id(d => d.id).distance(d => 80 + (1 - d.confidence) * 60).strength(0.4))
+    .force('charge', d3.forceManyBody().strength(-320))
+    .force('center', d3.forceCenter(W/2, H/2))
+    .force('collision', d3.forceCollide().radius(d => rScale(d.row_count) + 14));
+  S.graphSim = sim;
+
+  const link = g.append('g').selectAll('line').data(links).join('line')
+    .attr('class', 'link')
+    .attr('stroke', 'var(--accent)')
+    .attr('stroke-width', d => Math.max(1, d.confidence * 2.5))
+    .attr('stroke-opacity', d => 0.35 + d.confidence * 0.5)
+    .attr('stroke-dasharray', d => d.declared ? null : '5,4')
+    .attr('marker-end', 'url(#arrowhead)');
+
+  const node = g.append('g').selectAll('.node').data(nodes).join('g')
+    .attr('class', 'node')
+    .call(d3.drag()
+      .on('start', (e, d) => { if (!e.active) sim.alphaTarget(0.3).restart(); d.fx = d.x; d.fy = d.y; })
+      .on('drag', (e, d) => { d.fx = e.x; d.fy = e.y; })
+      .on('end', (e, d) => { if (!e.active) sim.alphaTarget(0); d.fx = null; d.fy = null; }))
+    .on('mouseover', showNodeTooltip)
+    .on('mousemove', moveTooltip)
+    .on('mouseout', hideTooltip)
+    .on('click', (e, d) => { e.stopPropagation(); loadTableDetail(d.id); switchView('explorer'); });
+
+  node.append('circle')
+    .attr('r', d => rScale(d.row_count || 0))
+    .attr('fill', 'var(--accent)')
+    .attr('fill-opacity', 0.18)
+    .attr('stroke', 'var(--accent)')
+    .attr('stroke-width', 1.5)
+    .attr('stroke-opacity', 0.7);
+
+  node.append('text')
+    .text(d => d.id)
+    .attr('text-anchor', 'middle')
+    .attr('dy', d => rScale(d.row_count||0) + 13)
+    .attr('fill', 'var(--text)')
+    .attr('font-size', '11px')
+    .attr('font-weight', '600');
+
+  link.on('mouseover', (e, d) => {
+    const tt = document.getElementById('graph-tooltip');
+    document.getElementById('tt-title').textContent = d.label;
+    document.getElementById('tt-body').innerHTML = `
+      <div class="tooltip-row"><span class="tooltip-key">Confidence</span>${Math.round(d.confidence*100)}%</div>
+      <div class="tooltip-row"><span class="tooltip-key">Type</span>${d.declared ? 'Declared FK' : 'Inferred FK'}</div>
+    `;
+    tt.style.display = 'block';
+    moveTooltip(e);
+  }).on('mousemove', moveTooltip).on('mouseout', hideTooltip);
+
+  sim.on('tick', () => {
+    link.attr('x1', d => d.source.x).attr('y1', d => d.source.y)
+        .attr('x2', d => d.target.x).attr('y2', d => d.target.y);
+    node.attr('transform', d => `translate(${d.x},${d.y})`);
+  });
+}
+
+function showNodeTooltip(e, d) {
+  const tt = document.getElementById('graph-tooltip');
+  document.getElementById('tt-title').textContent = d.id;
+  document.getElementById('tt-body').innerHTML = `
+    <div class="tooltip-row"><span class="tooltip-key">Rows</span>${fmtNum(d.row_count||0)}</div>
+    <div class="tooltip-row"><span class="tooltip-key">Columns</span>${d.column_count||0}</div>
+    <div class="tooltip-row"><span class="tooltip-key">Degree</span>${d.degree||0} relationships</div>
+    <div class="tooltip-row" style="margin-top:5px;font-size:10.5px;color:var(--text-faint);">Click to explore table →</div>
+  `;
+  tt.style.display = 'block';
+  moveTooltip(e);
+}
+
+function moveTooltip(e) {
+  const tt = document.getElementById('graph-tooltip');
+  const x = e.clientX + 14, y = e.clientY - 10;
+  const W = window.innerWidth, H = window.innerHeight;
+  tt.style.left = (x + 250 > W ? x - 260 : x) + 'px';
+  tt.style.top = (y + 120 > H ? y - 130 : y) + 'px';
+}
+
+function hideTooltip() { document.getElementById('graph-tooltip').style.display = 'none'; }
+
+function graphZoom(factor) {
+  if (!_zoomRef) return;
+  _zoomRef.svg.transition().duration(250).call(_zoomRef.zoom.scaleBy, factor);
+}
+
+function graphReset() {
+  if (!_zoomRef) return;
+  _zoomRef.svg.transition().duration(400).call(_zoomRef.zoom.transform, d3.zoomIdentity);
+}
+
+// ─── GRAPH SIDE PANEL ────────────────────────────────────────────────────────
+function switchGraphTab(name) {
+  document.querySelectorAll('.gsp-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+  document.querySelectorAll('.gsp-body').forEach(b => { b.hidden = b.id !== 'gtab-' + name; });
+  if (name === 'analytics' && S.connected) loadGraphAnalytics();
+  if (name === 'memory' && S.connected) loadMemory();
+}
+
+async function loadGraphAnalytics() {
+  if (!S.connected) return;
+  const el = document.getElementById('graph-analytics-content');
+  try {
+    const r = await fetch('/api/graph/analytics');
+    const d = await r.json();
+
+    const compHtml = d.components.map(c =>
+      `<div class="component-pill">${c.map(t => `<span class="comp-chip">${escHtml(t)}</span>`).join('')}</div>`
+    ).join('');
+
+    const orphanHtml = d.orphans.length
+      ? d.orphans.map(o => `<span class="orphan-chip">${escHtml(o)}</span>`).join(' ')
+      : '<span style="font-size:11.5px;color:var(--text-faint);">None</span>';
+
+    const topHtml = d.top_connected.map(t =>
+      `<div class="top-table-row">
+        <span class="top-table-name">${escHtml(t.table)}</span>
+        <span class="top-table-deg">${t.degree} links</span>
+      </div>`
+    ).join('');
+
+    el.innerHTML = `
+      <div class="analytics-section">
+        <div class="analytics-label">Overview</div>
+        <div class="analytics-stat"><span>Tables</span><span class="analytics-stat-val">${S.tables.length}</span></div>
+        <div class="analytics-stat"><span>Relationships</span><span class="analytics-stat-val">${(S.graphData?.edges||[]).length}</span></div>
+        <div class="analytics-stat"><span>Connected components</span><span class="analytics-stat-val">${d.component_count}</span></div>
+        <div class="analytics-stat"><span>Isolated tables</span><span class="analytics-stat-val">${d.orphan_count}</span></div>
+      </div>
+      <div class="analytics-section">
+        <div class="analytics-label">Components</div>
+        ${compHtml}
+      </div>
+      ${d.orphans.length ? `<div class="analytics-section"><div class="analytics-label">Orphaned tables</div><div class="component-pill">${orphanHtml}</div></div>` : ''}
+      <div class="analytics-section">
+        <div class="analytics-label">Most connected</div>
+        ${topHtml}
+      </div>`;
+  } catch(e) {
+    el.innerHTML = `<div style="color:var(--red);font-size:12px;">${escHtml(e.message)}</div>`;
+  }
+}
+
+async function loadMemory() {
+  if (!S.connected) return;
+  const el = document.getElementById('graph-memory-content');
+  el.innerHTML = '<div style="font-size:11.5px;color:var(--text-faint);">Loading…</div>';
+  try {
+    const r = await fetch('/api/memory');
+    const d = await r.json();
+    const st = d.stats;
+    const hyps = d.hypotheses || [];
+
+    const byStatus = st.by_status || {};
+    const byKind   = st.by_kind || {};
+    const total    = st.total_hypotheses || 0;
+    const explCount = st.exploration_count || 0;
+
+    const statusColors = { proposed: 'text-muted', confirmed: 'green', stale: 'yellow', refuted: 'red' };
+    const kindLabels = { foreign_key:'FK', primary_key:'PK', column_role:'ROLE', value_domain:'VAL', join_path:'PATH' };
+
+    const statsHtml = `
+      <div class="hyp-stats-grid">
+        <div class="hyp-stat-card"><div class="hyp-stat-val">${total}</div><div class="hyp-stat-lbl">Hypotheses</div></div>
+        <div class="hyp-stat-card"><div class="hyp-stat-val">${explCount}</div><div class="hyp-stat-lbl">Explorations</div></div>
+        ${Object.entries(byStatus).map(([s,n]) => `<div class="hyp-stat-card"><div class="hyp-stat-val hyp-status-${s}">${n}</div><div class="hyp-stat-lbl">${s}</div></div>`).join('')}
+      </div>
+      <div class="analytics-label" style="margin-bottom:6px;">By kind</div>
+      <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:14px;">
+        ${Object.entries(byKind).map(([k,n]) => `<span class="hyp-kind">${kindLabels[k]||k} <strong>${n}</strong></span>`).join('')}
+      </div>`;
+
+    const hypHtml = hyps.slice(0, 40).map(h => {
+      const sc = statusColors[h.status] || 'text-muted';
+      return `<div class="hyp-item">
+        <div class="hyp-subject">${escHtml(h.subject)}</div>
+        <div class="hyp-meta">
+          <span class="hyp-kind">${kindLabels[h.kind]||h.kind}</span>
+          <span class="hyp-status-${h.status}" style="font-size:10px;font-weight:600;">${h.status}</span>
+          <span class="hyp-conf">${Math.round(h.confidence*100)}%</span>
+        </div>
+      </div>`;
+    }).join('');
+
+    el.innerHTML = statsHtml + `<div class="analytics-label" style="margin-bottom:6px;">Beliefs</div><div class="hyp-list">${hypHtml}</div>`;
+  } catch(e) {
+    el.innerHTML = `<div style="color:var(--red);font-size:12px;">${escHtml(e.message)}</div>`;
+  }
+}
+
+// ─── JOIN PATH ────────────────────────────────────────────────────────────────
+function populatePathDatalist() {
+  const dl = document.getElementById('path-table-list');
+  if (!dl) return;
+  dl.innerHTML = S.tables.map(t => `<option value="${escHtml(t.name)}">`).join('');
+}
+
+async function findJoinPath() {
+  const from = document.getElementById('path-from').value.trim();
+  const to   = document.getElementById('path-to').value.trim();
+  if (!from || !to) return;
+  const el = document.getElementById('path-result');
+  el.innerHTML = '<div style="font-size:11.5px;color:var(--text-faint);">Searching…</div>';
+  try {
+    const r = await fetch('/api/graph/path', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ source: from, target: to }),
+    });
+    const d = await r.json();
+    if (!d.found) {
+      el.innerHTML = `<div class="path-none">No path found between<br><strong>${escHtml(from)}</strong> and <strong>${escHtml(to)}</strong></div>`;
+      return;
+    }
+    const tables = d.tables || [];
+    const edges  = d.edges  || [];
+    let chainHtml = '';
+    tables.forEach((t, i) => {
+      chainHtml += `<div class="path-node">${escHtml(t)}</div>`;
+      if (i < edges.length) {
+        const e = edges[i];
+        chainHtml += `<div class="path-edge">${escHtml(e.child_column)} = ${escHtml(e.parent_column)}</div>`;
+      }
+    });
+    el.innerHTML = `<div class="path-chain">${chainHtml}</div>
+      <div class="path-conf">Joint confidence: ${Math.round(d.confidence * 100)}%</div>`;
+  } catch(err) {
+    el.innerHTML = `<div style="color:var(--red);font-size:12px;">${escHtml(err.message)}</div>`;
+  }
+}
+
+// ─── DRIFT ───────────────────────────────────────────────────────────────────
+async function handleDriftCheck() {
+  if (!S.connected) return;
+  const btn = document.getElementById('drift-btn');
+  btn.disabled = true;
+  btn.textContent = 'Checking…';
+
+  try {
+    const r = await fetch('/api/drift');
+    const d = await r.json();
+    S.driftReport = d;
+    renderDriftReport(d);
+  } catch(e) {
+    alert('Drift check failed: ' + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Run Drift Check';
+  }
+}
+
+async function handleSimulateDrift() {
+  if (!S.connected) return;
+  const btn = document.getElementById('simulate-btn');
+  btn.disabled = true;
+  btn.textContent = 'Applying changes…';
+
+  try {
+    const r = await fetch('/api/simulate-drift', { method: 'POST' });
+    if (!r.ok) { const e = await r.json(); throw new Error(e.detail); }
+    const d = await r.json();
+    S.driftSimulated = true;
+    btn.textContent = '✓ Applied — Explorer refreshing…';
+    await handleDriftCheck();
+  } catch(e) {
+    btn.disabled = false;
+    btn.textContent = 'Simulate Schema Change';
+    // Show inline rather than alert
+    document.getElementById('drift-content').innerHTML = `
+      <div class="drift-idle">
+        <div style="color:var(--red);font-weight:600;">Simulation not available</div>
+        <div style="font-size:12px;">${escHtml(e.message)}</div>
+      </div>`;
+  }
+}
+
+// Name what changed rather than just counting it — "table removed: staff"
+// reads far better in the live log than "1 table(s) dropped".
+function driftDetail(d) {
+  const parts = [];
+  const list = (names, limit = 3) => names.length > limit
+    ? names.slice(0, limit).join(', ') + ` +${names.length - limit} more`
+    : names.join(', ');
+  if (d.dropped_tables?.length)
+    parts.push(`table removed: ${list(d.dropped_tables)}`);
+  if (d.added_tables?.length)
+    parts.push(`table added: ${list(d.added_tables)}`);
+  if (d.dropped_columns?.length)
+    parts.push(`column removed: ${list(d.dropped_columns)}`);
+  if (d.added_columns?.length)
+    parts.push(`column added: ${list(d.added_columns)}`);
+  if (d.changed_columns?.length)
+    parts.push(`column altered: ${list(d.changed_columns.map(c => c.column ? `${c.table}.${c.column}` : c.table))}`);
+  return parts.length ? parts.join(' · ') : (d.summary || 'structure changed');
+}
+
+function renderDriftReport(d) {
+  const el = document.getElementById('drift-content');
+  const ts = t => t ? new Date(t).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'}) : '—';
+
+  const fpSection = `
+    <div class="fingerprint-row">
+      <div class="fp-card">
+        <div class="fp-label">Previous Fingerprint</div>
+        <div class="fp-value">${d.previous_fingerprint || '(none on record)'}</div>
+        ${d.previous_fingerprint ? '' : '<div class="fp-time" style="color:var(--yellow);">First exploration — no baseline to compare</div>'}
+      </div>
+      <div class="fp-card">
+        <div class="fp-label">Current Fingerprint</div>
+        <div class="fp-value">${d.current_fingerprint || '—'}</div>
+        <div class="fp-time">Checked at ${ts(d.checked_at)}</div>
+      </div>
+    </div>`;
+
+  const summarySection = `
+    <div class="drift-summary-card">
+      ${d.changed
+        ? `<div class="drift-summary-changed">⟁ Schema drift detected</div><div class="drift-sub">${escHtml(d.summary)}</div>`
+        : `<div class="drift-summary-ok">✓ No drift detected</div><div class="drift-sub">The schema fingerprint matches the last known state.</div>`}
+    </div>`;
+
+  let diffSections = '';
+  if (d.changed) {
+    const sections = [];
+
+    if (d.added_tables.length) sections.push(`
+      <div class="diff-group">
+        <div class="diff-group-header"><span class="diff-badge diff-added">+${d.added_tables.length}</span> Added tables</div>
+        ${d.added_tables.map(t => `<div class="diff-item"><span class="diff-sym sym-add">+</span><span class="diff-item-name">${escHtml(t)}</span></div>`).join('')}
+      </div>`);
+
+    if (d.dropped_tables.length) sections.push(`
+      <div class="diff-group">
+        <div class="diff-group-header"><span class="diff-badge diff-dropped">−${d.dropped_tables.length}</span> Dropped tables</div>
+        ${d.dropped_tables.map(t => `<div class="diff-item"><span class="diff-sym sym-drop">−</span><span class="diff-item-name">${escHtml(t)}</span></div>`).join('')}
+      </div>`);
+
+    if (d.added_columns.length) sections.push(`
+      <div class="diff-group">
+        <div class="diff-group-header"><span class="diff-badge diff-added">+${d.added_columns.length}</span> Added columns</div>
+        ${d.added_columns.map(c => `<div class="diff-item"><span class="diff-sym sym-add">+</span><span class="diff-item-name">${escHtml(c)}</span></div>`).join('')}
+      </div>`);
+
+    if (d.dropped_columns.length) sections.push(`
+      <div class="diff-group">
+        <div class="diff-group-header"><span class="diff-badge diff-dropped">−${d.dropped_columns.length}</span> Dropped columns</div>
+        ${d.dropped_columns.map(c => `<div class="diff-item"><span class="diff-sym sym-drop">−</span><span class="diff-item-name">${escHtml(c)}</span></div>`).join('')}
+      </div>`);
+
+    if (d.changed_columns.length) sections.push(`
+      <div class="diff-group">
+        <div class="diff-group-header"><span class="diff-badge diff-changed">~${d.changed_columns.length}</span> Altered columns</div>
+        ${d.changed_columns.map(c => `<div class="diff-item"><span class="diff-sym sym-change">~</span><span class="diff-item-name">${escHtml(c.table)}${c.column ? '.'+escHtml(c.column) : ''}</span><span class="diff-item-detail">${escHtml(c.change)}</span></div>`).join('')}
+      </div>`);
+
+    if (d.invalidated_hypotheses && d.invalidated_hypotheses.length) {
+      sections.push(`<div class="diff-invalidated">⚠ ${d.invalidated_hypotheses.length} hypothesis/hypotheses marked stale and queued for re-derivation</div>`);
+    }
+
+    diffSections = `<div class="diff-section">${sections.join('')}</div>`;
+  }
+
+  el.innerHTML = fpSection + summarySection + diffSections;
+}
+
+// ─── RELATIONSHIP CARD ───────────────────────────────────────────────────────
+function renderRelCard(r) {
+  const conf = r.confidence;
+  const cls  = conf >= 0.9 ? 'conf-high' : conf >= 0.6 ? 'conf-mid' : 'conf-low';
+
+  // Evidence metrics — only render ones with actual values
+  const metrics = [];
+
+  if (r.inclusion != null) {
+    metrics.push(evMetric('Inclusion', r.inclusion));
+  }
+  if (r.parent_uniqueness != null) {
+    metrics.push(evMetric('PK quality', r.parent_uniqueness));
+  }
+  if (r.name_similarity != null) {
+    metrics.push(evMetric('Name match', r.name_similarity));
+  }
+
+  // Source tags
+  const srcLabels = {
+    declared: 'DECLARED', index: 'INDEX', name_match: 'NAME',
+    value_overlap: 'VALUES', uniqueness: 'UNIQUE', execution: 'EXEC',
+  };
+  const sources = (r.sources || []).map(s =>
+    `<span class="ev-source-tag">${srcLabels[s] || s}</span>`
+  ).join('');
+
+  const evidenceSection = (metrics.length || sources || r.notes) ? `
+    <div class="rel-evidence">
+      ${metrics.join('')}
+      ${sources ? `<div class="ev-metric"><div class="ev-label">Sources</div><div class="ev-sources">${sources}</div></div>` : ''}
+      ${r.notes ? `<div class="ev-note">${escHtml(r.notes)}</div>` : ''}
+    </div>` : '';
+
+  return `<div class="rel-card">
+    <div class="rel-card-header">
+      <span class="rel-key" title="${escHtml(r.key)}">${escHtml(r.child_table)}.${escHtml(r.child_column)} → ${escHtml(r.parent_table)}.${escHtml(r.parent_column)}</span>
+      <span class="rel-declared-badge">${r.declared ? 'DECLARED' : 'INFERRED'}</span>
+      <span class="rel-conf ${cls}">${Math.round(conf * 100)}%</span>
+    </div>
+    ${evidenceSection}
+  </div>`;
+}
+
+function evMetric(label, val) {
+  const pct = Math.round((val || 0) * 100);
+  return `<div class="ev-metric">
+    <div class="ev-label">${label}</div>
+    <div class="ev-bar-row">
+      <div class="ev-bar-track"><div class="ev-bar-fill" style="width:${pct}%"></div></div>
+      <span class="ev-val">${pct}%</span>
+    </div>
+  </div>`;
+}
+
+// ─── UTILS ───────────────────────────────────────────────────────────────────
+function fmtNum(n) {
+  if (n === null || n === undefined) return '—';
+  return Number(n).toLocaleString();
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function shortType(t) {
+  if (!t) return '?';
+  const m = t.match(/^(\w+)/);
+  const base = m ? m[1].toLowerCase() : t.toLowerCase();
+  const map = { integer:'int', biginteger:'bigint', varchar:'text', character:'text', boolean:'bool', timestamp:'ts' };
+  return map[base] || base.slice(0, 8);
+}
+
+// ─── SSE / LIVE MONITOR ──────────────────────────────────────────────────────
+let _sse = null;
+
+function startSSE() {
+  if (_sse) { _sse.close(); _sse = null; }
+  _sse = new EventSource('/api/events');
+
+  _sse.onmessage = (e) => {
+    if (!e.data || e.data.startsWith(':')) return;
+    let evt;
+    try { evt = JSON.parse(e.data); } catch { return; }
+    handleSSEEvent(evt);
+  };
+
+  _sse.onerror = () => {
+    setMonitorBadge('inactive', 'Connection lost');
+    setTimeout(startSSE, 4000);
+  };
+}
+
+function handleSSEEvent(evt) {
+  const type = evt.type;
+
+  if (type === 'monitor_start' || type === 'monitor_status') {
+    const mode = evt.mode || 'unknown';
+    const msg  = evt.message || mode;
+    if (mode === 'pg_trigger')   setMonitorBadge('trigger', 'Live trigger');
+    else if (mode.includes('poll')) setMonitorBadge('polling', 'Polling');
+    else                          setMonitorBadge('inactive', mode);
+    appendEventLog('monitor', msg);
+    document.getElementById('event-log-wrap').hidden = false;
+    return;
+  }
+
+  if (type === 'drift_event') {
+    const report = evt.report || {};
+    const trigger = evt.report?.trigger || 'detected';
+    if (report.changed) {
+      appendEventLog('drift', `Schema change detected (${trigger}): ${driftDetail(report)}`);
+      // Auto-refresh the drift panel
+      S.driftReport = report;
+      renderDriftReport(report);
+    } else {
+      appendEventLog('clean', `No structural change (${trigger})`);
+    }
+    return;
+  }
+
+  if (type === 'schema_refresh') {
+    // Backend re-explored after drift — reload schema so explorer shows new/empty tables
+    loadAll().then(() => {
+      appendEventLog('monitor', evt.message || 'Explorer schema refreshed');
+      const btn = document.getElementById('simulate-btn');
+      if (btn && btn.textContent.includes('refreshing')) {
+        btn.textContent = '✓ Schema Refreshed';
+      }
+    });
+    return;
+  }
+}
+
+function setMonitorBadge(state, label) {
+  const badge = document.getElementById('monitor-badge');
+  const lbl   = document.getElementById('monitor-label');
+  badge.className = 'monitor-badge monitor-' + (state === 'trigger' ? 'trigger' : state === 'polling' ? 'polling' : 'inactive');
+  lbl.textContent = label;
+}
+
+function appendEventLog(type, msg) {
+  const log = document.getElementById('event-log');
+  const wrap = document.getElementById('event-log-wrap');
+  wrap.hidden = false;
+  const now = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+  const typeClass = { drift:'event-drift', clean:'event-clean', monitor:'event-monitor', ddl:'event-ddl' }[type] || 'event-monitor';
+  const typeLabel = { drift:'DRIFT', clean:'CLEAN', monitor:'SYS', ddl:'DDL' }[type] || type.toUpperCase();
+  const row = document.createElement('div');
+  row.className = 'event-row';
+  row.innerHTML = `<span class="event-time">${now}</span><span class="event-type ${typeClass}">${typeLabel}</span><span class="event-msg">${escHtml(msg)}</span>`;
+  log.prepend(row);
+  // Keep max 30 entries
+  while (log.children.length > 30) log.removeChild(log.lastChild);
+}
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+(async function init() {
+  try {
+    const r = await fetch('/api/status');
+    const s = await r.json();
+
+    // Pre-populate input if already connected
+    if (s.current_url) {
+      document.getElementById('db-target').value = s.current_url;
+    }
+    // Show recent databases
+    renderKnownDbs(s.known_databases || [], s.current_url);
+
+    if (s.connected) {
+      await loadAll();
+    } else if (s.job && s.job.running) {
+      setStatus('loading', s.job.message, '');
+      document.getElementById('connect-btn').disabled = true;
+      pollExploration();
+    }
+  } catch(e) {
+    setStatus('offline', 'Server unreachable', '');
+  }
+
+  window.addEventListener('resize', () => {
+    if (document.getElementById('view-graph').classList.contains('active') && S.graphData) drawGraph();
+  });
+
+  // Start SSE stream immediately — it will reconnect if the server isn't ready yet
+  startSSE();
+})();
+</script>
