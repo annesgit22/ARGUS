@@ -24,8 +24,16 @@ from pydantic import BaseModel
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from argus.agents.drift import Baseline, DriftDetector, baseline_from, structural_snapshot
-from argus.agents.explorer import Explorer
+from argus.agents.drift import (
+    Baseline,
+    DriftDetector,
+    apply_schema_changes,
+    baseline_from,
+    structural_snapshot,
+    touched_tables,
+)
+from argus.agents.drift_listener import SchemaChange
+from argus.agents.explorer import Explorer, catalog_schema
 from argus.agents.memory import Memory
 from argus.agents.schema_graph import SchemaGraph
 from argus.config import get_settings
@@ -43,6 +51,9 @@ app = FastAPI(title="ARGUS Demo", version="0.3.0")
 class _State:
     def __init__(self) -> None:
         self.lock    = threading.RLock()
+        # Serialises schema refreshes (DDL notifications) without holding
+        # `lock`, which the UI's status polling also needs.
+        self.refresh_lock = threading.Lock()
         self.db: Database | None           = None
         self.memory  = Memory(MEMORY_DB)
         self.snapshot = None
@@ -183,8 +194,17 @@ def connect(req: ConnectRequest) -> dict[str, Any]:
 
             existing = memory.load_snapshot(db.database_id)
             if existing and not req.force:
-                state.set_progress("Loading from memory…", 0.4)
-                snapshot = existing
+                state.set_progress("Loading from memory…", 0.3)
+                # DDL committed while the demo was not running reached no
+                # listener: diff the catalog (no row reads) and re-explore
+                # only the tables that moved.
+                state.set_progress("Checking memory against the catalog…", 0.4)
+                report, refreshed = apply_schema_changes(
+                    db, memory, existing, None, settings=settings.exploration
+                )
+                snapshot = refreshed or existing
+                if refreshed is not None:
+                    state.set_progress(report.summary + " Changed tables re-explored.", 0.8)
             else:
                 state.set_progress("Cataloguing tables…", 0.1)
                 explorer = Explorer(db, settings=settings.exploration)
@@ -207,7 +227,7 @@ def connect(req: ConnectRequest) -> dict[str, Any]:
                 })
 
             # Stop any previous listener, start a new one
-            _restart_listener(req.target, db, snapshot.database_id)
+            _restart_listener(db)
         except Exception as err:
             import traceback; traceback.print_exc()
             with state.lock:
@@ -400,7 +420,63 @@ def _drift_check_fn() -> dict[str, Any]:
     return _jsonable(report.to_dict())
 
 
-def _restart_listener(url: str, db: Database, database_id: str) -> None:
+def _handle_ddl(changes: list[SchemaChange] | None) -> None:
+    """PostgreSQL trigger mode: re-explore just the tables a DDL batch touched.
+
+    ``changes`` is ``None`` when the listener (re)connects: DDL committed while
+    nobody was listening is caught by diffing every table's structure.
+    """
+    db, snap = state.db, state.snapshot
+    if db is None or snap is None:
+        return
+
+    for change in changes or []:
+        where = f"{change.schema}.{change.table}" if change.table else "(unnamed object)"
+        state.broadcast({
+            "type": "ddl_notify",
+            "change": change.to_dict(),
+            "message": f"NOTIFY: {change.tag} on {where}",
+        })
+
+    schema = catalog_schema(db)
+    if changes is None or any(c.table is None for c in changes):
+        tables = None
+    else:
+        tables = {f"{c.schema}.{c.table}" for c in changes if c.schema == schema}
+        if not tables:
+            return
+
+    with state.refresh_lock:
+        report, refreshed = apply_schema_changes(
+            db, state.memory, state.snapshot or snap, tables,
+            settings=get_settings().exploration,
+        )
+        if refreshed is not None:
+            graph = SchemaGraph(refreshed)
+            with state.lock:
+                state.snapshot = refreshed
+                state.graph    = graph
+
+    if changes is None and not report.changed:
+        return  # a quiet reconnect: nothing was missed
+
+    payload = _jsonable(report.to_dict())
+    payload["trigger"] = (
+        ", ".join(sorted({c.tag for c in changes})) if changes else "listener reconnect"
+    )
+    state.broadcast({"type": "drift_event", "report": payload})
+    if refreshed is not None:
+        state.broadcast({
+            "type": "schema_refresh",
+            "message": (
+                "Re-explored only "
+                + ", ".join(sorted(touched_tables(report)))
+                + f" in {refreshed.duration_seconds:.2f}s; other tables kept from memory"
+            ),
+        })
+
+
+def _restart_listener(db: Database) -> None:
     if state.listener:
         try:
             state.listener.stop()
@@ -411,9 +487,9 @@ def _restart_listener(url: str, db: Database, database_id: str) -> None:
     with state.lock:
         state.poll_baseline = None
     listener = DriftListener(
-        db_url=url,
-        database_id=database_id,
+        db=db,
         check_fn=_drift_check_fn,
+        on_ddl=_handle_ddl,
         broadcast=state.broadcast,
     )
     state.listener = listener

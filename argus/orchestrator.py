@@ -10,16 +10,21 @@ The question pipeline is a state graph:
 
     drift_check -> retrieve -> generate -> validate -> reflect
 
-``drift_check`` is what makes persistent memory safe: it re-reads the catalog
-before every question and, if the structure moved, re-explores before going
-further. ``reflect`` closes the learning loop by confirming or refuting the
-hypotheses the query actually depended on.
+``drift_check`` is what makes persistent memory safe. On PostgreSQL with the
+ARGUS event triggers installed, a background listener is told about every DDL
+command as it commits and re-explores just the tables it touched, so the node
+only reports what the listener already applied. Otherwise (SQLite, missing
+triggers, or the listening connection is down) it re-reads the catalog before
+every question and, if the structure moved, re-explores before going further.
+``reflect`` closes the learning loop by confirming or refuting the hypotheses
+the query actually depended on.
 """
 
 from __future__ import annotations
 
 import logging
 import operator
+import threading
 import time
 from dataclasses import dataclass, field
 from typing import Annotated, Any, Callable, TypedDict
@@ -34,8 +39,15 @@ except ImportError:  # pragma: no cover - exercised only without the dependency
     LANGGRAPH_END = None
     _LANGGRAPH_AVAILABLE = False
 
-from .agents.drift import DriftDetector
-from .agents.explorer import Explorer
+from .agents.drift import DriftDetector, apply_schema_changes
+from .agents.drift_listener import (
+    SchemaChange,
+    SchemaChangeListener,
+    TriggerCheckError,
+    is_postgres,
+    missing_triggers,
+)
+from .agents.explorer import Explorer, catalog_schema
 from .agents.generator import GenerationAttempt, SQLGenerator
 from .agents.llm import LLMClient, LLMUnavailableError, build_client
 from .agents.memory import Memory
@@ -55,6 +67,8 @@ from .pipeline import END, StateGraph
 log = logging.getLogger("argus.orchestrator")
 
 ProgressFn = Callable[[str, float], None]
+#: Called from the listener thread after a DDL notification was handled.
+DriftFn = Callable[[dict[str, Any]], None]
 
 
 class _ArgusState(TypedDict, total=False):
@@ -286,6 +300,7 @@ class Orchestrator:
         settings: Settings | None = None,
         memory: Memory | None = None,
         llm: LLMClient | None = None,
+        on_drift: DriftFn | None = None,
     ) -> None:
         self.settings = settings or get_settings()
         self.db = Database(target, query_timeout=self.settings.query_timeout)
@@ -296,6 +311,16 @@ class Orchestrator:
         self.graph: SchemaGraph | None = None
         self.retriever: SchemaRetriever | None = None
         self.generator: SQLGenerator | None = None
+
+        # Guards the installed snapshot: the listener thread swaps it while
+        # ask() may be reading it.
+        self._lock = threading.RLock()
+        self._listener: SchemaChangeListener | None = None
+        self._schema: str | None = None
+        self._pending_drift: DriftReport | None = None
+        self._on_drift = on_drift
+        self.drift_mode = "per_question"
+        self.drift_mode_reason = "catalog is re-read before every question"
 
         self.memory.register_database(self.db.database_id, self.db.dialect, self.db.url)
         self._pipeline = self._build_pipeline()
@@ -311,18 +336,39 @@ class Orchestrator:
         return self.snapshot is not None
 
     def close(self) -> None:
+        if self._listener is not None:
+            self._listener.stop()
+            self._listener = None
         self.db.dispose()
 
     # ---------------------------------------------------------------- connect
 
     def connect(
-        self, *, force_explore: bool = False, progress: ProgressFn | None = None
+        self,
+        *,
+        force_explore: bool = False,
+        progress: ProgressFn | None = None,
+        listen: bool | None = None,
     ) -> dict[str, Any]:
         """Load schema knowledge, exploring only when necessary.
 
-        Returns a summary describing whether memory was reused, and what drift
-        (if any) was found.
+        Memory is always checked against the catalog here, since DDL committed
+        while ARGUS was not running reached no listener. On PostgreSQL the DDL
+        listener is then started (``listen``, default ``settings.live_drift``).
+
+        Returns a summary describing whether memory was reused, what drift (if
+        any) was found, and how drift will be detected from now on.
         """
+        with self._lock:
+            outcome = self._connect(force_explore=force_explore, progress=progress)
+        if listen if listen is not None else self.settings.live_drift:
+            self._start_listener()
+        outcome["drift_mode"] = self.drift_status
+        return outcome
+
+    def _connect(
+        self, *, force_explore: bool, progress: ProgressFn | None
+    ) -> dict[str, Any]:
         def report(message: str, fraction: float) -> None:
             log.info("%s", message)
             if progress:
@@ -373,6 +419,94 @@ class Orchestrator:
         self.graph = SchemaGraph(snapshot)
         self.retriever = SchemaRetriever(snapshot, self.graph)
         self.generator = SQLGenerator(self.db, self.retriever, self.llm, self.settings)
+
+    # ------------------------------------------------------- live drift (pg)
+
+    @property
+    def listening(self) -> bool:
+        """True while DDL notifications are arriving; the per-question check is off."""
+        return self._listener is not None and self._listener.healthy
+
+    @property
+    def drift_status(self) -> dict[str, Any]:
+        if self._listener is not None and not self._listener.healthy:
+            return {
+                "mode": "per_question",
+                "reason": "DDL listener is reconnecting; checking the catalog before "
+                "every question meanwhile",
+            }
+        return {"mode": self.drift_mode, "reason": self.drift_mode_reason}
+
+    def _start_listener(self) -> None:
+        """Switch to push-based drift detection when the database supports it."""
+        if self._listener is not None or not is_postgres(self.db):
+            return
+        try:
+            missing = missing_triggers(self.db)
+        except TriggerCheckError as err:
+            self.drift_mode = "per_question"
+            self.drift_mode_reason = f"could not check for the event triggers ({err})"
+            log.warning("Live drift detection unavailable: %s", self.drift_mode_reason)
+            return
+        if missing:
+            self.drift_mode = "per_question"
+            self.drift_mode_reason = (
+                f"event trigger(s) {', '.join(missing)} not installed in this "
+                "database; an administrator can install them with the SQL from "
+                "`python -m argus drift-setup`"
+            )
+            log.warning("Live drift detection unavailable: %s", self.drift_mode_reason)
+            return
+
+        self._schema = catalog_schema(self.db)
+        self._listener = SchemaChangeListener(self.db.url, self._on_schema_change)
+        self._listener.start()
+        self.drift_mode = "listener"
+        self.drift_mode_reason = "DDL notifications via LISTEN/NOTIFY"
+        # Until the first LISTEN is up, the per-question check stays in force
+        # (drift_check consults listening, not drift_mode).
+        if not self._listener.wait_until_listening(timeout=5.0):
+            log.warning("DDL listener not up yet; using the per-question check meanwhile")
+
+    def _on_schema_change(self, changes: list[SchemaChange] | None) -> None:
+        """Listener callback: re-explore the tables a DDL batch touched."""
+        tables: set[str] | None
+        if changes is None or any(c.table is None for c in changes):
+            tables = None  # re-read every table's structure
+        else:
+            # DDL in schemas ARGUS does not read is irrelevant to it.
+            tables = {
+                f"{c.schema}.{c.table}" if self._schema else c.table
+                for c in changes
+                if c.table and (self._schema is None or c.schema == self._schema)
+            }
+            if not tables:
+                return
+
+        with self._lock:
+            if self.snapshot is None:
+                return
+            report, refreshed = apply_schema_changes(
+                self.db, self.memory, self.snapshot, tables,
+                settings=self.settings.exploration,
+            )
+            if refreshed is not None:
+                self._install(refreshed)
+                self._pending_drift = report
+
+        if refreshed is not None:
+            log.info("%s Schema knowledge updated from DDL notification.", report.summary)
+        if self._on_drift is not None and (changes is not None or report.changed):
+            try:
+                self._on_drift(
+                    {
+                        "report": report.to_dict(),
+                        "changes": [c.to_dict() for c in changes] if changes else [],
+                        "refreshed": refreshed is not None,
+                    }
+                )
+            except Exception:  # pragma: no cover - a UI hook must not break the listener
+                log.exception("on_drift callback failed")
 
     @staticmethod
     def _snapshot_summary(snapshot: SchemaSnapshot) -> dict[str, Any]:
@@ -442,6 +576,15 @@ class Orchestrator:
         if state.get("skip_drift_check"):
             state["_note"] = "skipped"
             return {}
+        if self.listening:
+            # The listener has already applied any DDL; report it once.
+            report, self._pending_drift = self._pending_drift, None
+            if report is None:
+                state["_note"] = "live listener: no DDL since the last question"
+                return {}
+            state["_note"] = "live listener: " + report.summary + " Already applied."
+            return {"drift": report}
+
         report = DriftDetector(self.db, self.memory).check()
         if report.changed:
             log.info("%s Re-exploring before answering.", report.summary)
@@ -556,7 +699,10 @@ class Orchestrator:
             "hint": hint,
             "skip_drift_check": skip_drift_check,
         }
-        state, trace = self._pipeline.run(state)
+        # A DDL notification arriving mid-question waits for the answer, so
+        # one question never sees two different snapshots.
+        with self._lock:
+            state, trace = self._pipeline.run(state)
         trace_dict = trace.to_dict() if hasattr(trace, "to_dict") else trace
 
         answer = Answer(
@@ -654,6 +800,7 @@ class Orchestrator:
             },
             "recent_queries": self.memory.recent_queries(database_id, limit=15),
             "pipeline": self.pipeline_description,
+            "drift_mode": self.drift_status,
             "llm_available": bool(getattr(self.llm, "available", False)),
             "llm_model": getattr(self.llm, "model", "unconfigured"),
         }

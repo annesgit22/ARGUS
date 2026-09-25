@@ -112,6 +112,7 @@ def status() -> dict[str, Any]:
         if orchestrator
         else bool(settings.llm.configured),
         "llm_model": settings.llm.model,
+        "drift_mode": orchestrator.drift_status if orchestrator else None,
         "job": job,
         "known_databases": session.memory.known_databases(),
     }

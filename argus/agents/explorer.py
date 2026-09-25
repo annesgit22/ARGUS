@@ -203,6 +203,20 @@ def owns_column(table_name: str, column_name: str) -> bool:
     return bool(tokens) and tokens == normalize_tokens(table_name)
 
 
+def catalog_schema(database: Database, inspector: Any = None) -> str | None:
+    """The schema ARGUS reads on this database: ``None`` except on PostgreSQL.
+
+    The connection's current schema follows search_path, so
+    "?options=-csearch_path=..." in the URL selects the schema. Exploration
+    and drift detection must agree on it, since it is part of every table's
+    qualified name and therefore of its fingerprint.
+    """
+    if not database.dialect.startswith("postgres"):
+        return None
+    inspector = inspector if inspector is not None else inspect(database.engine)
+    return inspector.default_schema_name or "public"
+
+
 class Explorer:
     """Deterministically derives a :class:`SchemaSnapshot` from a database."""
 
@@ -276,15 +290,94 @@ class Explorer:
         )
         return snapshot
 
+    def refresh(
+        self,
+        previous: SchemaSnapshot,
+        changed: Iterable[str],
+        progress: ProgressFn | None = None,
+    ) -> SchemaSnapshot:
+        """Re-explore only ``changed`` tables, reusing ``previous`` for the rest.
+
+        ``changed`` holds qualified names of tables that were added, dropped,
+        or altered. Each one that still exists is introspected and profiled
+        afresh; the others keep their stored profiles. Declared foreign keys
+        are re-read in full (catalog only); inferred ones are kept unless they
+        touch a changed table, and inference re-runs only for candidate pairs
+        with a changed table on either side.
+        """
+        started = time.monotonic()
+        self._samples.clear()
+
+        def report(message: str, fraction: float) -> None:
+            log.info("[%3d%%] %s", int(fraction * 100), message)
+            if progress:
+                progress(message, fraction)
+
+        changed_q = {c.lower() for c in changed}
+        affected = {c.rsplit(".", 1)[-1] for c in changed_q}
+
+        report(f"Re-reading {len(affected)} changed table(s)", 0.1)
+        fresh = {t.qualified_name.lower(): t for t in self._introspect_tables(only=affected)}
+        for index, table in enumerate(fresh.values()):
+            self._profile_table(table)
+            report(
+                f"Profiled {table.name} ({table.row_count:,} rows)",
+                0.1 + 0.5 * (index + 1) / max(1, len(fresh)),
+            )
+
+        # Keep the stored order; replace changed tables in place, drop the
+        # dropped ones, and append new ones.
+        tables: list[TableProfile] = []
+        for table in previous.tables:
+            key = table.qualified_name.lower()
+            if key not in changed_q:
+                tables.append(table)
+            elif key in fresh:
+                tables.append(fresh.pop(key))
+        tables.extend(fresh.values())
+
+        if self.use_declared:
+            report("Reading declared foreign keys", 0.65)
+            declared = self._declared_relationships(tables)
+        else:
+            declared = []
+
+        existing = {t.name.lower() for t in tables}
+        kept = [
+            r
+            for r in previous.relationships
+            if not r.declared
+            and r.child_table.lower() not in affected
+            and r.parent_table.lower() not in affected
+            and r.child_table.lower() in existing
+            and r.parent_table.lower() in existing
+        ]
+        report("Re-inferring relationships around the changed tables", 0.7)
+        inferred = self._infer_relationships(tables, declared, report, focus=affected)
+        relationships = self._merge_relationships(
+            declared, self._drop_weaker_directions([*kept, *inferred])
+        )
+
+        snapshot = SchemaSnapshot(
+            database_id=self.db.database_id,
+            dialect=self.db.dialect,
+            tables=tables,
+            relationships=relationships,
+            duration_seconds=time.monotonic() - started,
+        )
+        snapshot.fingerprint = fingerprint_snapshot(snapshot)
+        report(
+            f"Refresh complete: {len(tables)} tables, {len(relationships)} relationships",
+            1.0,
+        )
+        return snapshot
+
     # -------------------------------------------------------------- phase one
 
-    def _introspect_tables(self) -> list[TableProfile]:
+    def _introspect_tables(self, only: Iterable[str] | None = None) -> list[TableProfile]:
         inspector = inspect(self.db.engine)
-        schema = None
-        if self.db.dialect.startswith("postgres"):
-            # The connection's current schema follows search_path, so
-            # "?options=-csearch_path=..." in the URL selects the schema.
-            schema = inspector.default_schema_name or "public"
+        schema = catalog_schema(self.db, inspector)
+        wanted = None if only is None else {n.lower() for n in only}
 
         names = sorted(inspector.get_table_names(schema=schema))
         try:
@@ -295,6 +388,8 @@ class Explorer:
         tables: list[TableProfile] = []
         for name in names:
             if name.startswith("sqlite_"):
+                continue
+            if wanted is not None and name.lower() not in wanted:
                 continue
             try:
                 columns = inspector.get_columns(name, schema=schema)
@@ -483,7 +578,7 @@ class Explorer:
     def _declared_relationships(self, tables: Sequence[TableProfile]) -> list[Relationship]:
         """Read foreign keys the database already documents."""
         inspector = inspect(self.db.engine)
-        schema = "public" if self.db.dialect.startswith("postgres") else None
+        schema = catalog_schema(self.db, inspector)
         by_name = {t.name.lower(): t for t in tables}
         found: list[Relationship] = []
 
@@ -524,8 +619,13 @@ class Explorer:
         tables: Sequence[TableProfile],
         declared: Sequence[Relationship],
         report: ProgressFn,
+        focus: set[str] | None = None,
     ) -> list[Relationship]:
-        """Discover undeclared foreign keys by inclusion-dependency search."""
+        """Discover undeclared foreign keys by inclusion-dependency search.
+
+        With ``focus`` (lower-case table names), only candidate pairs that
+        have a focus table on the child or parent side are considered.
+        """
         already = {(r.child_table.lower(), r.child_column.lower()) for r in declared}
 
         parents = self._parent_candidates(tables)
@@ -544,6 +644,12 @@ class Explorer:
                 child_family = type_family(child_col.data_type)
 
                 for parent_table, parent_col in parents:
+                    if (
+                        focus is not None
+                        and child_table.name.lower() not in focus
+                        and parent_table.name.lower() not in focus
+                    ):
+                        continue
                     if (
                         parent_table.name.lower() == child_table.name.lower()
                         and parent_col.name.lower() == child_col.name.lower()

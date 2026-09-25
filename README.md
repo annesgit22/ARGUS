@@ -215,8 +215,33 @@ entirely and knowledge is read back from memory.
 ## Drift detection
 
 Persistent memory is only safe if the system notices when the database moves.
-Before *every* question, ARGUS reads the catalog — not the data — and hashes each
-table's structure.
+ARGUS reads the catalog — not the data — and hashes each table's structure.
+When it does that depends on the database:
+
+- **PostgreSQL (primary): pushed by the database.** A pair of event triggers
+  send a `NOTIFY` on channel `argus_schema_drift` naming each table a DDL
+  command touched. ARGUS `LISTEN`s on a read-only connection, diffs just those
+  tables, and re-explores only the ones that actually changed; the rest of the
+  schema knowledge is kept. Questions no longer read the catalog at all.
+- **SQLite, or PostgreSQL without the triggers:** the catalog is re-read before
+  every question. PostgreSQL also falls back to this while the listening
+  connection is down.
+- **At connect time**, memory is always checked against the catalog, since DDL
+  committed while ARGUS was not running reached no listener.
+
+ARGUS stays strictly read-only, so it never creates the triggers itself.
+Installing them is a one-time step for a database administrator (superuser),
+per database:
+
+```
+$ python -m argus drift-setup > argus_triggers.sql          # or use argus/sql/ directly
+$ psql -U postgres -d olist -f argus/sql/postgres_drift_triggers.sql
+$ python -m argus drift-setup postgresql://.../olist        # verify
+localhost:olist: ARGUS event triggers are installed; drift is detected live.
+```
+
+`argus/sql/postgres_drift_triggers_uninstall.sql` removes them. Set
+`ARGUS_LIVE_DRIFT=0` to keep the per-question check even when they exist.
 
 Row counts and cell values are deliberately excluded from the fingerprint, so
 ordinary inserts never read as drift. Added or dropped tables, added, dropped,
@@ -384,6 +409,7 @@ python -m argus serve [--host H] [--port P]      # web UI
 python -m argus explore <db> [-v]                # explore and report
 python -m argus ask <db> "question"              # answer one question
 python -m argus drift <db> [--dry-run]           # check for schema drift
+python -m argus drift-setup [<db>] [--uninstall] # PostgreSQL trigger SQL / check
 python -m argus memory [<db>]                    # inspect persistent memory
 python -m argus bench discovery <root>           # score relationship discovery
 python -m argus bench execution <root>           # score execution accuracy

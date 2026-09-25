@@ -5,9 +5,13 @@ underneath it. Drift detection is deliberately cheap: it reads the catalog
 (never the data), hashes the structure of each table, and compares those
 hashes against the ones recorded at the last exploration.
 
-A cheap check matters because it runs before *every* question. Reading the
-catalog for a few dozen tables costs milliseconds; a full re-exploration with
-value sampling costs seconds to minutes.
+How often it runs depends on the database. On PostgreSQL with the ARGUS
+event triggers installed, :mod:`argus.agents.drift_listener` is told which
+tables a DDL command touched, and :func:`apply_schema_changes` diffs and
+re-explores just those. Everywhere else (SQLite, or PostgreSQL without the
+triggers) the check runs before every question. Reading the catalog for a few
+dozen tables costs milliseconds; a full re-exploration with value sampling
+costs seconds to minutes.
 
 When drift is found, only the affected hypotheses are marked stale. Knowledge
 about untouched tables survives.
@@ -16,13 +20,14 @@ about untouched tables survives.
 from __future__ import annotations
 
 import logging
-from typing import Any
+from typing import Any, Iterable
 
 from sqlalchemy import inspect
 
+from ..config import ExplorationSettings
 from ..db import Database
-from ..models import ColumnProfile, DriftReport, TableProfile
-from .explorer import fingerprint_table
+from ..models import ColumnProfile, DriftReport, SchemaSnapshot, TableProfile
+from .explorer import Explorer, catalog_schema, fingerprint_table
 from .memory import Memory
 
 log = logging.getLogger("argus.drift")
@@ -39,15 +44,19 @@ def baseline_from(tables: dict[str, TableProfile]) -> Baseline:
     return _combine(prints), prints, dict(tables)
 
 
-def structural_snapshot(database: Database) -> dict[str, TableProfile]:
+def structural_snapshot(
+    database: Database, only: Iterable[str] | None = None
+) -> dict[str, TableProfile]:
     """Read table structure from the catalog, without touching any rows.
 
     Row counts and column statistics are deliberately left at zero: the
     fingerprint covers structure only, so inserts and updates never register
-    as drift.
+    as drift. ``only`` restricts the read to those (unqualified) table names;
+    a name that no longer exists is simply absent from the result.
     """
     inspector = inspect(database.engine)
-    schema = "public" if database.dialect.startswith("postgres") else None
+    schema = catalog_schema(database, inspector)
+    wanted = None if only is None else {n.lower() for n in only}
 
     out: dict[str, TableProfile] = {}
     try:
@@ -63,6 +72,8 @@ def structural_snapshot(database: Database) -> dict[str, TableProfile]:
 
     for name in sorted(set(names)):
         if name.startswith("sqlite_"):
+            continue
+        if wanted is not None and name.lower() not in wanted:
             continue
         try:
             columns = inspector.get_columns(name, schema=schema)
@@ -196,17 +207,17 @@ class DriftDetector:
             self._diff_table(name, old, live, report)
 
         if invalidate:
-            touched = set(report.added_tables) | set(report.dropped_tables)
-            for qualified in report.dropped_columns + report.added_columns:
-                touched.add(qualified.split(".")[0])
-            for change in report.changed_columns:
-                touched.add(str(change["table"]).split(".")[0])
             # A dropped or altered object invalidates knowledge; a purely
             # additive change does not, so added tables/columns are excluded.
+            # Hypothesis subjects use bare table names, so the schema prefix
+            # PostgreSQL puts on qualified names is stripped.
             invalidating = {
-                *report.dropped_tables,
-                *(c.rsplit(".", 1)[0] for c in report.dropped_columns),
-                *(str(c["table"]) for c in report.changed_columns),
+                _bare(t)
+                for t in (
+                    *report.dropped_tables,
+                    *(c.rsplit(".", 1)[0] for c in report.dropped_columns),
+                    *(str(c["table"]) for c in report.changed_columns),
+                )
             }
             if invalidating:
                 report.invalidated_hypotheses = self.memory.mark_stale(
@@ -281,6 +292,65 @@ class DriftDetector:
                     "detail": None,
                 }
             )
+
+
+def touched_tables(report: DriftReport) -> set[str]:
+    """Qualified names of every table a drift report says changed in any way."""
+    touched = set(report.added_tables) | set(report.dropped_tables)
+    for qualified in report.dropped_columns + report.added_columns:
+        touched.add(qualified.rsplit(".", 1)[0])
+    for change in report.changed_columns:
+        touched.add(str(change["table"]))
+    return touched
+
+
+def apply_schema_changes(
+    database: Database,
+    memory: Memory,
+    snapshot: SchemaSnapshot,
+    tables: Iterable[str] | None = None,
+    *,
+    settings: ExplorationSettings | None = None,
+    invalidate: bool = True,
+) -> tuple[DriftReport, SchemaSnapshot | None]:
+    """Bring ``snapshot`` up to date after DDL, re-exploring only what moved.
+
+    ``tables`` are the qualified names a DDL notification named; ``None``
+    compares every table's structure instead (still a catalog read only).
+    The structural diff decides what actually changed -- a notification for
+    a GRANT or a COMMENT ends here with an unchanged report -- and only those
+    tables are re-profiled, with relationships re-inferred around them.
+
+    Returns the drift report and the new snapshot, which has already been
+    saved to memory, or ``None`` when nothing structural changed.
+    """
+    previous = {t.qualified_name: t for t in snapshot.tables}
+    if tables is None:
+        current = structural_snapshot(database)
+    else:
+        wanted = {t.lower() for t in tables}
+        previous = {k: v for k, v in previous.items() if k.lower() in wanted}
+        current = structural_snapshot(database, only={_bare(t) for t in wanted})
+
+    report = DriftDetector(database, memory).check(
+        invalidate=invalidate,
+        baseline=baseline_from(previous),
+        current_tables=current,
+    )
+    if not report.changed:
+        return report, None
+
+    changed = touched_tables(report)
+    log.info("%s Re-exploring %s.", report.summary, ", ".join(sorted(changed)))
+    refreshed = Explorer(database, settings).refresh(snapshot, changed)
+    memory.save_snapshot(refreshed, url=database.url)
+    memory.record_snapshot_hypotheses(refreshed)
+    return report, refreshed
+
+
+def _bare(qualified: str) -> str:
+    """``public.orders`` -> ``orders``; a bare name passes through."""
+    return qualified.rsplit(".", 1)[-1]
 
 
 def _combine(table_fingerprints: dict[str, str]) -> str:

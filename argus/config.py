@@ -134,6 +134,14 @@ class Settings:
     max_correction_attempts: int = field(
         default_factory=lambda: _env_int("ARGUS_MAX_CORRECTION_ATTEMPTS", 3)
     )
+    # On PostgreSQL, LISTEN for the ARGUS event triggers' DDL notifications
+    # instead of re-reading the catalog before every question. Falls back to
+    # the per-question check whenever the triggers are missing or the
+    # listening connection is down.
+    live_drift: bool = field(
+        default_factory=lambda: os.getenv("ARGUS_LIVE_DRIFT", "1").strip().lower()
+        not in ("0", "false", "no", "off")
+    )
 
     @property
     def memory_path(self) -> Path:

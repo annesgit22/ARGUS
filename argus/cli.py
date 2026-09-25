@@ -4,6 +4,7 @@
     python -m argus explore <db>                explore and print what was found
     python -m argus ask <db> "question"         answer one question
     python -m argus drift <db>                  check for schema drift
+    python -m argus drift-setup [<db>]          print the PostgreSQL trigger SQL
     python -m argus memory [<db>]               inspect persistent memory
     python -m argus bench discovery <root>      score relationship discovery
     python -m argus bench execution <root>      score execution accuracy
@@ -104,7 +105,9 @@ def cmd_ask(args: argparse.Namespace) -> int:
     from .orchestrator import Orchestrator
 
     orchestrator = Orchestrator(args.database)
-    orchestrator.connect(force_explore=args.force_explore)
+    # One question, then exit: connect() has just checked the catalog, so a
+    # DDL listener would have nothing to do.
+    orchestrator.connect(force_explore=args.force_explore, listen=False)
     answer = orchestrator.ask(args.question, max_tables=args.max_tables)
 
     if args.json:
@@ -170,6 +173,50 @@ def cmd_drift(args: argparse.Namespace) -> int:
         if report.invalidated_hypotheses:
             print(f"  {len(report.invalidated_hypotheses)} hypotheses marked stale")
     return 1 if report.changed else 0
+
+
+def cmd_drift_setup(args: argparse.Namespace) -> int:
+    """Print (never run) the event-trigger SQL, and optionally check a database.
+
+    ARGUS is read-only, so installing the triggers is left to an
+    administrator: ``psql -U postgres -d <db> -f <file>``.
+    """
+    from .agents.drift_listener import (
+        SETUP_SQL_PATH,
+        TriggerCheckError,
+        missing_triggers,
+        setup_sql,
+        uninstall_sql,
+    )
+
+    if not args.database:
+        print(uninstall_sql() if args.uninstall else setup_sql())
+        return 0
+
+    from .db import Database
+
+    database = Database(args.database)
+    try:
+        if not database.dialect.startswith("postgres"):
+            print(f"{database.database_id} is {database.dialect}: live drift detection is "
+                  "PostgreSQL-only; the catalog is checked before every question.")
+            return 0
+        missing = missing_triggers(database)
+    except TriggerCheckError as err:
+        print(f"{database.database_id}: could not check for the event triggers: {err}")
+        return 2
+    finally:
+        database.dispose()
+    path = SETUP_SQL_PATH
+    name = database.engine.url.database
+    if not missing:
+        print(f"{database.database_id}: ARGUS event triggers are installed; "
+              "drift is detected live.")
+        return 0
+    print(f"{database.database_id}: missing event trigger(s): {', '.join(missing)}.")
+    print("Ask a database administrator (superuser) to run, once:\n")
+    print(f"  psql -U postgres -d {name} -f \"{path}\"")
+    return 1
 
 
 def cmd_memory(args: argparse.Namespace) -> int:
@@ -297,6 +344,17 @@ def build_parser() -> argparse.ArgumentParser:
     drift.add_argument("--dry-run", action="store_true",
                        help="Report drift without marking hypotheses stale.")
     drift.set_defaults(func=cmd_drift)
+
+    drift_setup = subparsers.add_parser(
+        "drift-setup",
+        help="Print the PostgreSQL event-trigger SQL an administrator installs "
+             "for live drift detection, or check whether a database has it.",
+    )
+    drift_setup.add_argument("database", nargs="?",
+                             help="Check this database instead of printing the SQL.")
+    drift_setup.add_argument("--uninstall", action="store_true",
+                             help="The SQL that removes the triggers.")
+    drift_setup.set_defaults(func=cmd_drift_setup)
 
     memory = subparsers.add_parser("memory", help="Inspect persistent memory.")
     memory.add_argument("database", nargs="?")

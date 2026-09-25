@@ -474,26 +474,35 @@ class Memory:
             )
             return cursor.rowcount
 
-    def mark_stale(self, database_id: str, subject_prefixes: Sequence[str]) -> list[int]:
-        """Mark every hypothesis touching a changed object as stale."""
-        if not subject_prefixes:
+    def mark_stale(self, database_id: str, tables: Sequence[str]) -> list[int]:
+        """Mark every hypothesis touching one of these tables as stale.
+
+        Subjects name tables in three shapes: ``orders`` (primary key),
+        ``orders.status`` (a column, or the child side of a foreign key), and
+        ``...->orders.id`` (the parent side). Matching exactly those, rather
+        than any subject containing the name, keeps a change to ``order``
+        from staling what is known about ``orders``.
+        """
+        if not tables:
             return []
         affected: list[int] = []
         now = utcnow()
         with self._tx() as conn:
-            for prefix in subject_prefixes:
+            for table in tables:
+                escaped = table.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
                 rows = conn.execute(
                     """
                     SELECT id FROM hypotheses
                     WHERE database_id = ?
-                      AND (subject = ? OR subject LIKE ? OR subject LIKE ?)
+                      AND (subject = ? OR subject LIKE ? ESCAPE '\\'
+                           OR subject LIKE ? ESCAPE '\\')
                       AND status != ?
                     """,
                     (
                         database_id,
-                        prefix,
-                        f"{prefix}.%",
-                        f"%{prefix}%",
+                        table,
+                        f"{escaped}.%",
+                        f"%->{escaped}.%",
                         HypothesisStatus.STALE.value,
                     ),
                 ).fetchall()

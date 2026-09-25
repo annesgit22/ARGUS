@@ -1,15 +1,18 @@
-"""Real-time schema drift listener.
+"""Real-time schema drift listener for the demo.
 
 Two modes, unified interface:
 
 PostgreSQL
 ----------
-1. Installs an event trigger (requires superuser; falls back to polling if not
-   allowed) that fires pg_notify('argus_schema_drift', <ddl tag>) on every
-   DDL command that completes.
-2. A background thread opens a dedicated psycopg connection, issues LISTEN,
-   and blocks on conn.notifies(). On any notification it runs DriftDetector
-   and broadcasts the result to every connected SSE client.
+ARGUS is read-only, so it never installs anything in the database. A database
+administrator installs the ARGUS event triggers once per database
+(``python -m argus drift-setup`` prints the SQL). They pg_notify
+'argus_schema_drift' with the table each DDL command touched, and the core
+:class:`argus.agents.drift_listener.SchemaChangeListener` LISTENs for that on
+a read-only connection and hands each batch to ``on_ddl``, which re-explores
+just those tables.
+
+If the triggers are not installed, the demo falls back to polling the catalog.
 
 SQLite
 ------
@@ -21,53 +24,24 @@ combined fingerprint. Because structural_snapshot() reads only the catalog
 
 from __future__ import annotations
 
-import json
 import logging
 import threading
-import time
 from typing import Any, Callable
+
+from argus.agents.drift_listener import (
+    SchemaChange,
+    SchemaChangeListener,
+    is_postgres,
+    missing_triggers,
+)
+from argus.db import Database
 
 log = logging.getLogger("argus.demo.listener")
 
 SQLITE_POLL_SECS = 3.0
-PG_NOTIFY_CHANNEL = "argus_schema_drift"
-
-_PG_TRIGGER_SQL = """
-CREATE OR REPLACE FUNCTION argus_notify_ddl()
-RETURNS event_trigger LANGUAGE plpgsql AS $$
-BEGIN
-  PERFORM pg_notify('{channel}', TG_TAG);
-END;
-$$;
-""".format(channel=PG_NOTIFY_CHANNEL)
-
-_PG_EVENT_TRIGGER_SQL = """
-DO $$
-BEGIN
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_event_trigger WHERE evtname = 'argus_ddl_watcher'
-  ) THEN
-    CREATE EVENT TRIGGER argus_ddl_watcher
-      ON ddl_command_end
-      EXECUTE FUNCTION argus_notify_ddl();
-  END IF;
-END;
-$$;
-"""
-
-_PG_DROP_TRIGGER_SQL = """
-DO $$
-BEGIN
-  IF EXISTS (SELECT 1 FROM pg_event_trigger WHERE evtname = 'argus_ddl_watcher') THEN
-    DROP EVENT TRIGGER argus_ddl_watcher;
-  END IF;
-END;
-$$;
-DROP FUNCTION IF EXISTS argus_notify_ddl();
-"""
-
 
 BroadcastFn = Callable[[dict[str, Any]], None]
+DdlFn = Callable[[list[SchemaChange] | None], None]
 
 
 class DriftListener:
@@ -75,109 +49,75 @@ class DriftListener:
 
     def __init__(
         self,
-        db_url: str,
-        database_id: str,
+        db: Database,
         check_fn: Callable[[], dict[str, Any]],
+        on_ddl: DdlFn,
         broadcast: BroadcastFn,
     ) -> None:
-        self.db_url      = db_url
-        self.database_id = database_id
-        self._check      = check_fn   # returns DriftReport.to_dict()
+        self.db          = db
+        self._check      = check_fn   # poll mode: returns DriftReport.to_dict()
+        self._on_ddl     = on_ddl     # trigger mode: handles one DDL batch
         self._broadcast  = broadcast
         self._stop_evt   = threading.Event()
         self._thread: threading.Thread | None = None
+        self._pg: SchemaChangeListener | None = None
         self.mode: str = "inactive"
-        self.pg_trigger_installed = False
 
     # ---------------------------------------------------------------- public
 
     def start(self) -> None:
-        if self._thread and self._thread.is_alive():
+        if (self._thread and self._thread.is_alive()) or self._pg is not None:
             return
         self._stop_evt.clear()
-        is_pg = "postgresql" in self.db_url or "postgres" in self.db_url
-        if is_pg:
-            self._thread = threading.Thread(target=self._run_postgres, daemon=True)
+        if is_postgres(self.db):
+            self._start_postgres()
         else:
-            self._thread = threading.Thread(target=self._run_sqlite_poll, daemon=True)
-        self._thread.start()
+            self._start_poll(
+                "sqlite_poll", f"Polling schema fingerprint every {SQLITE_POLL_SECS}s"
+            )
 
     def stop(self) -> None:
         self._stop_evt.set()
-        if self.pg_trigger_installed:
-            self._cleanup_pg_trigger()
+        if self._pg is not None:
+            self._pg.stop()
+            self._pg = None
 
     # ---------------------------------------------------------------- postgres
 
-    def _run_postgres(self) -> None:
+    def _start_postgres(self) -> None:
         try:
-            import psycopg  # type: ignore[import-untyped]
-        except ImportError:
-            log.warning("psycopg not available — falling back to polling for PostgreSQL")
-            self._run_generic_poll()
+            missing = missing_triggers(self.db)
+        except Exception as err:
+            log.warning("Could not check for the ARGUS event triggers (%s); polling instead", err)
+            self._start_poll("pg_poll", "Could not check for event triggers — polling")
+            return
+        if missing:
+            log.warning("ARGUS event triggers missing (%s); polling instead", ", ".join(missing))
+            self._start_poll(
+                "pg_poll",
+                "Event triggers not installed (admin: python -m argus drift-setup) — polling",
+            )
             return
 
-        # Try to install the event trigger (needs superuser / CREATE privilege)
-        dsn = self._pg_dsn()
-        try:
-            with psycopg.connect(dsn, autocommit=True) as setup_conn:
-                setup_conn.execute(_PG_TRIGGER_SQL)
-                setup_conn.execute(_PG_EVENT_TRIGGER_SQL)
-            self.pg_trigger_installed = True
-            self.mode = "pg_trigger"
-            log.info("PostgreSQL event trigger installed — using LISTEN/NOTIFY")
-            self._broadcast({"type": "monitor_start", "mode": "pg_trigger",
-                             "message": "Live DDL trigger active (LISTEN/NOTIFY)"})
-            self._listen_loop(psycopg, dsn)
-        except Exception as err:
-            log.warning("Could not install event trigger (%s) — falling back to polling", err)
-            self._broadcast({"type": "monitor_start", "mode": "pg_poll",
-                             "message": f"Polling mode (trigger install failed: {type(err).__name__})"})
-            self.mode = "pg_poll"
-            self._run_generic_poll()
+        self.mode = "pg_trigger"
+        self._pg = SchemaChangeListener(
+            self.db.url, self._on_ddl, on_status=self._on_pg_status
+        )
+        self._pg.start()
 
-    def _listen_loop(self, psycopg: Any, dsn: str) -> None:
-        while not self._stop_evt.is_set():
-            try:
-                with psycopg.connect(dsn, autocommit=True) as conn:
-                    conn.execute(f"LISTEN {PG_NOTIFY_CHANNEL}")
-                    log.info("Listening on channel '%s'", PG_NOTIFY_CHANNEL)
-                    for notify in conn.notifies(timeout=5.0):
-                        if self._stop_evt.is_set():
-                            break
-                        ddl_tag = notify.payload or "DDL"
-                        log.info("DDL notification received: %s", ddl_tag)
-                        self._run_check(trigger=ddl_tag)
-            except Exception as err:
-                if not self._stop_evt.is_set():
-                    log.warning("LISTEN connection lost (%s), reconnecting in 3s", err)
-                    time.sleep(3)
+    def _on_pg_status(self, state: str, message: str) -> None:
+        self.mode = "pg_trigger" if state == "listening" else "pg_reconnecting"
+        self._broadcast({"type": "monitor_start", "mode": self.mode, "message": message})
 
-    def _cleanup_pg_trigger(self) -> None:
-        try:
-            import psycopg  # type: ignore[import-untyped]
-            with psycopg.connect(self._pg_dsn(), autocommit=True) as conn:
-                for stmt in _PG_DROP_TRIGGER_SQL.strip().split(";"):
-                    s = stmt.strip()
-                    if s:
-                        conn.execute(s)
-            log.info("Removed PostgreSQL event trigger")
-        except Exception as err:
-            log.debug("Could not clean up trigger: %s", err)
+    # ---------------------------------------------------------------- polling
 
-    def _pg_dsn(self) -> str:
-        """Return a writable (non-read-only) DSN for trigger installation."""
-        return self.db_url
+    def _start_poll(self, mode: str, message: str) -> None:
+        self.mode = mode
+        self._broadcast({"type": "monitor_start", "mode": mode, "message": message})
+        self._thread = threading.Thread(target=self._run_poll, daemon=True)
+        self._thread.start()
 
-    # ---------------------------------------------------------------- sqlite / fallback polling
-
-    def _run_sqlite_poll(self) -> None:
-        self.mode = "sqlite_poll"
-        self._broadcast({"type": "monitor_start", "mode": "sqlite_poll",
-                         "message": f"Polling schema fingerprint every {SQLITE_POLL_SECS}s"})
-        self._run_generic_poll(interval=SQLITE_POLL_SECS)
-
-    def _run_generic_poll(self, interval: float = SQLITE_POLL_SECS) -> None:
+    def _run_poll(self, interval: float = SQLITE_POLL_SECS) -> None:
         while not self._stop_evt.is_set():
             try:
                 # The check compares against the previous poll and advances its
@@ -192,13 +132,3 @@ class DriftListener:
             except Exception as err:
                 log.debug("Poll check error: %s", err)
             self._stop_evt.wait(timeout=interval)
-
-    # ---------------------------------------------------------------- shared
-
-    def _run_check(self, trigger: str = "unknown") -> None:
-        try:
-            report = self._check()
-            report["trigger"] = trigger
-            self._broadcast({"type": "drift_event", "report": report})
-        except Exception as err:
-            log.warning("Drift check after trigger failed: %s", err)
