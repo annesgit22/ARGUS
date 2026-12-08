@@ -279,6 +279,9 @@ class SchemaGraph:
                     "column_count": len(profile.columns) if profile else 0,
                     "primary_key": profile.primary_key if profile else [],
                     "degree": self.graph.degree(name),
+                    "self_reference_count": len(
+                        self.graph.nodes[name].get("self_references", [])
+                    ),
                 }
             )
         edges = []
@@ -294,9 +297,24 @@ class SchemaGraph:
                     "relationship": rel.to_dict(),
                 }
             )
+        # Self-references live on the nodes (see _build) so they never become
+        # zero-length join paths; they are exported separately for the UI.
+        self_references = []
+        for name in sorted(self.graph.nodes):
+            for d in self.graph.nodes[name].get("self_references", []):
+                self_references.append(
+                    {
+                        "table": name,
+                        "confidence": round(d["confidence"], 4),
+                        "declared": "declared" in (d.get("sources") or []),
+                        "label": f"{d['child_column']} = {d['parent_column']}",
+                        "relationship": d,
+                    }
+                )
         return {
             "nodes": nodes,
             "edges": edges,
+            "self_references": self_references,
             "components": self.components(),
             "orphans": self.orphan_tables(),
         }

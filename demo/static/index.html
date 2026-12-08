@@ -1164,11 +1164,18 @@ function switchView(name) {
   if (name === 'explorer') updateTopbarMeta();
 }
 
+// Edges plus self-references (employees.ReportsTo -> employees.EmployeeId),
+// which the graph keeps on the node rather than as an edge.
+function relCount() {
+  if (!S.graphData) return 0;
+  return (S.graphData.edges || []).length + (S.graphData.self_references || []).length;
+}
+
 function updateTopbarMeta() {
   const el = document.getElementById('topbar-meta');
   if (!S.connected) { el.textContent = ''; return; }
   const tCount = S.tables.length;
-  const rCount = S.graphData ? S.graphData.edges.length : 0;
+  const rCount = relCount();
   el.textContent = `${tCount} tables · ${rCount} relationships`;
 }
 
@@ -1477,6 +1484,37 @@ function drawGraph() {
     .attr('stroke-width', 1.5)
     .attr('stroke-opacity', 0.7);
 
+  // Self-references: a small loop on the node's upper right.
+  const selfRefs = {};
+  for (const sr of (S.graphData.self_references || [])) (selfRefs[sr.table] ||= []).push(sr);
+  node.filter(d => selfRefs[d.id]).each(function (d) {
+    const r = rScale(d.row_count || 0);
+    const a = [r * 0.45, -r * 0.89], b = [r * 0.89, -r * 0.45];
+    selfRefs[d.id].forEach((sr, i) => {
+      const k = 22 + i * 10;
+      d3.select(this).append('path')
+        .attr('class', 'link self-loop')
+        .attr('d', `M${a[0]},${a[1]} C${a[0] + k * 0.3},${a[1] - k} ${b[0] + k},${b[1] - k * 0.3} ${b[0]},${b[1]}`)
+        .attr('fill', 'none')
+        .attr('stroke', 'var(--accent)')
+        .attr('stroke-width', Math.max(1, sr.confidence * 2.5))
+        .attr('stroke-opacity', 0.35 + sr.confidence * 0.5)
+        .attr('stroke-dasharray', sr.declared ? null : '5,4')
+        .attr('marker-end', 'url(#arrowhead)')
+        .on('mouseover', (e) => {
+          e.stopPropagation();
+          document.getElementById('tt-title').textContent = `${sr.table}.${sr.label}`;
+          document.getElementById('tt-body').innerHTML = `
+            <div class="tooltip-row"><span class="tooltip-key">Confidence</span>${Math.round(sr.confidence*100)}%</div>
+            <div class="tooltip-row"><span class="tooltip-key">Type</span>${sr.declared ? 'Declared FK' : 'Inferred FK'} · self-reference</div>`;
+          document.getElementById('graph-tooltip').style.display = 'block';
+          moveTooltip(e);
+        })
+        .on('mousemove', (e) => { e.stopPropagation(); moveTooltip(e); })
+        .on('mouseout', hideTooltip);
+    });
+  });
+
   node.append('text')
     .text(d => d.id)
     .attr('text-anchor', 'middle')
@@ -1510,6 +1548,7 @@ function showNodeTooltip(e, d) {
     <div class="tooltip-row"><span class="tooltip-key">Rows</span>${fmtNum(d.row_count||0)}</div>
     <div class="tooltip-row"><span class="tooltip-key">Columns</span>${d.column_count||0}</div>
     <div class="tooltip-row"><span class="tooltip-key">Degree</span>${d.degree||0} relationships</div>
+    ${d.self_reference_count ? `<div class="tooltip-row"><span class="tooltip-key">Self-ref</span>${d.self_reference_count} (row → row in same table)</div>` : ''}
     <div class="tooltip-row" style="margin-top:5px;font-size:10.5px;color:var(--text-faint);">Click to explore table →</div>
   `;
   tt.style.display = 'block';
@@ -1570,7 +1609,7 @@ async function loadGraphAnalytics() {
       <div class="analytics-section">
         <div class="analytics-label">Overview</div>
         <div class="analytics-stat"><span>Tables</span><span class="analytics-stat-val">${S.tables.length}</span></div>
-        <div class="analytics-stat"><span>Relationships</span><span class="analytics-stat-val">${(S.graphData?.edges||[]).length}</span></div>
+        <div class="analytics-stat"><span>Relationships</span><span class="analytics-stat-val">${relCount()}</span></div>
         <div class="analytics-stat"><span>Connected components</span><span class="analytics-stat-val">${d.component_count}</span></div>
         <div class="analytics-stat"><span>Isolated tables</span><span class="analytics-stat-val">${d.orphan_count}</span></div>
       </div>

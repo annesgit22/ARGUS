@@ -376,6 +376,12 @@ function drawGraph(g) {
   const index = Object.fromEntries(nodes.map(n => [n.id, n]));
   const links = g.edges.map(e => ({...e, s: index[e.source], t: index[e.target]}))
                        .filter(l => l.s && l.t);
+  // Self-references (employees.ReportsTo -> employees.EmployeeId) are kept on
+  // the node, not as edges, so they are drawn as a loop on the node instead.
+  const loops = (g.self_references || []).map(sr => ({...sr, n: index[sr.table]}))
+                                         .filter(l => l.n);
+  const loopRank = {};
+  for (const l of loops) l.i = (loopRank[l.table] = (loopRank[l.table] ?? -1) + 1);
 
   const SPRING = Math.min(200, Math.max(110, 620 / Math.sqrt(nodes.length)));
 
@@ -429,6 +435,23 @@ function drawGraph(g) {
     edgeLayer.appendChild(l.line); edgeLayer.appendChild(l.text);
   }
 
+  for (const l of loops) {
+    l.path = el("path", {
+      fill: "none",
+      stroke: l.declared ? "#4c9aff" : "#6b7785",
+      "stroke-width": 1 + 2.2 * l.confidence,
+      opacity: 0.85,
+    });
+    if (!l.declared) l.path.setAttribute("stroke-dasharray", "5 4");
+    const tip = el("title");
+    tip.textContent = `${l.table}.${l.label} (self-reference, ${
+      l.declared ? "declared" : "inferred " + l.confidence.toFixed(2)})`;
+    l.path.appendChild(tip);
+    l.text = el("text", {class: "edge-label", "text-anchor": "start"});
+    l.text.textContent = l.label;
+    edgeLayer.appendChild(l.path); edgeLayer.appendChild(l.text);
+  }
+
   for (const n of nodes) {
     n.group = el("g", {class: "gnode", style: "cursor:grab"});
     n.circle = el("circle", {
@@ -452,6 +475,14 @@ function drawGraph(g) {
       l.text.setAttribute("y", (l.s.y + l.t.y) / 2 + (dx / d) * 9 + 3);
       // Hide the label when the edge is too short to fit it.
       l.text.style.display = d < 90 ? "none" : "";
+    }
+    for (const l of loops) {
+      const {x, y, r} = l.n, k = 34 + r * 0.5 + l.i * 14;
+      const ax = x + r * 0.45, ay = y - r * 0.89, bx = x + r * 0.89, by = y - r * 0.45;
+      l.path.setAttribute("d",
+        `M${ax},${ay} C${ax + k * 0.3},${ay - k} ${bx + k},${by - k * 0.3} ${bx},${by}`);
+      l.text.setAttribute("x", x + r * 0.7 + k * 0.55);
+      l.text.setAttribute("y", y - r * 0.7 - k * 0.55);
     }
     for (const n of nodes) {
       n.circle.setAttribute("cx", n.x); n.circle.setAttribute("cy", n.y);

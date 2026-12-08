@@ -29,6 +29,20 @@ HIERARCHY_TOKENS = frozenset(
     }
 )
 
+# Linking words allowed in a bare role name such as ReportsTo or SupervisedBy.
+_LINK_TOKENS = frozenset({"to", "by", "for", "of", "under"})
+
+
+def _is_own_key(table_name: str, column_name: str) -> bool:
+    """True when a column is its table's own id: employees.EmployeeId, employees.id."""
+    tokens = normalize_tokens(column_name)
+    if tokens == ("id",):
+        return True
+    if tokens and tokens[-1] in KEY_TOKENS:
+        tokens = tokens[:-1]
+    return bool(tokens) and tokens == normalize_tokens(table_name)
+
+
 _CAMEL_BOUNDARY = re.compile(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])")
 _NON_ALNUM = re.compile(r"[^A-Za-z0-9]+")
 _TRAILING_DIGITS = re.compile(r"(?<=[A-Za-z])(\d+)$")
@@ -172,7 +186,16 @@ def name_similarity(
         child_table.lower() == parent_table.lower()
         and (child_distinct & HIERARCHY_TOKENS)
         and is_key_like(parent_column)
-        and is_key_like(child_column)
+        and (
+            is_key_like(child_column)
+            or (
+                # A bare role name (ReportsTo, manager, parent): only the
+                # hierarchy word plus a linking word, pointing at the table's
+                # own id. Value columns such as prior_visits do not qualify.
+                not (child_distinct - HIERARCHY_TOKENS - _LINK_TOKENS)
+                and _is_own_key(child_table, parent_column)
+            )
+        )
     ):
         return 0.9
 
@@ -237,3 +260,8 @@ def describe_name_evidence(
     if score > 0:
         return "weak token overlap between the column names"
     return "no naming signal"
+
+
+# Identifiers reach the rules singularised ("reports" -> "report"), so the
+# hierarchy words must match in both forms.
+HIERARCHY_TOKENS = HIERARCHY_TOKENS | frozenset(singularize(t) for t in HIERARCHY_TOKENS)
