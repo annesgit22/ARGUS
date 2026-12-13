@@ -27,7 +27,7 @@ from sqlalchemy import inspect
 from ..config import ExplorationSettings
 from ..db import Database
 from ..models import ColumnProfile, DriftReport, SchemaSnapshot, TableProfile
-from .explorer import Explorer, catalog_schema, fingerprint_table
+from .explorer import Explorer, catalog_schema, fingerprint_table, partition_names
 from .memory import Memory
 
 log = logging.getLogger("argus.drift")
@@ -70,8 +70,9 @@ def structural_snapshot(
     except Exception:
         pass
 
+    partitions = partition_names(database, schema)
     for name in sorted(set(names)):
-        if name.startswith("sqlite_"):
+        if name.startswith("sqlite_") or name.lower() in partitions:
             continue
         if wanted is not None and name.lower() not in wanted:
             continue

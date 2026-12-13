@@ -1145,18 +1145,43 @@ class TestOrchestrator:
         settings.max_correction_attempts = 1
         path = build_sales_db(tmp_path / "o.sqlite")
 
+        # A believed join whose column turns out not to exist is refuted.
+        from argus.models import EvidenceSource, Relationship
+
+        believed = Relationship(
+            child_table="orders", child_column="cust_ref",
+            parent_table="customers", parent_column="customer_id",
+            confidence=0.7, sources=[EvidenceSource.NAME_MATCH],
+        )
         schema_error = Orchestrator(
-            str(path), settings=settings, llm=StubLLM("SELECT nope FROM customers")
+            str(path), settings=settings,
+            llm=StubLLM(
+                "SELECT c.customer_name FROM orders o "
+                "JOIN customers c ON o.cust_ref = c.customer_id"
+            ),
         )
         try:
             schema_error.connect()
+            schema_error.snapshot.relationships.append(believed)
             answer = schema_error.ask("list the customers")
             assert not answer.succeeded
-            assert answer.refuted_subjects, (
-                "a 'no such column' failure implicates the schema knowledge"
+            assert answer.refuted_subjects == [believed.key], (
+                "a 'no such column' failure on a believed join implicates that join"
             )
         finally:
             schema_error.close()
+
+        # A bad column outside any join implicates no stored belief.
+        unrelated = Orchestrator(
+            str(path), settings=settings, llm=StubLLM("SELECT nope FROM customers")
+        )
+        try:
+            unrelated.connect()
+            answer = unrelated.ask("list the customers")
+            assert not answer.succeeded
+            assert answer.refuted_subjects == []
+        finally:
+            unrelated.close()
 
         timeout_like = Orchestrator(
             str(path), settings=settings, llm=StubLLM("SELECT ((( FROM customers")

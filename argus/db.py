@@ -32,6 +32,13 @@ from sqlglot import expressions as exp
 from sqlalchemy import create_engine, event, text
 from sqlalchemy.engine import Engine
 
+from .values import (
+    SQLITE_NORMALIZE_FUNCTION,
+    SQLITE_SAMPLE_KEY_FUNCTION,
+    normalize_value,
+    sample_key,
+)
+
 
 class UnsafeQueryError(Exception):
     """Raised when a statement is not a single read-only SELECT."""
@@ -251,6 +258,15 @@ class Database:
                 # sequences that are not valid UTF-8. Without this the driver
                 # raises on perfectly ordinary SELECTs.
                 dbapi_conn.text_factory = lambda b: b.decode("utf-8", errors="replace")
+                # The explorer's in-database inclusion checks compare values
+                # through the same normalisation as its in-memory path.
+                dbapi_conn.create_function(
+                    SQLITE_NORMALIZE_FUNCTION, 1, normalize_value, deterministic=True
+                )
+                # ...and draw their samples in the same fixed pseudo-random order.
+                dbapi_conn.create_function(
+                    SQLITE_SAMPLE_KEY_FUNCTION, 1, sample_key, deterministic=True
+                )
 
             return engine
 
@@ -312,10 +328,19 @@ class Database:
         row_limit: int | None = None,
         timeout: float | None = None,
         enforce_read_only: bool = True,
+        deterministic: bool = False,
     ) -> QueryResult:
         """Run ``sql`` and return a :class:`QueryResult`, never raising on
         database errors -- they are captured so the self-correction loop can
-        read them."""
+        read them.
+
+        ``deterministic=True`` is for the explorer's sampling queries, whose
+        ``LIMIT`` without ``ORDER BY`` must return the same rows every run.
+        On PostgreSQL it turns off synchronized sequential scans (which start
+        a scan wherever a concurrent one happens to be) and parallel workers
+        (which interleave rows in arbitrary order) for that statement only,
+        so the scan reads the table from its first block on every run.
+        """
         timeout = self.query_timeout if timeout is None else timeout
         result = QueryResult(sql=sql)
 
@@ -335,6 +360,9 @@ class Database:
                 # elsewhere because SQLite is already opened mode=ro.
                 if self.dialect.startswith("postgres"):
                     conn.exec_driver_sql("BEGIN READ ONLY")
+                    if deterministic:
+                        conn.exec_driver_sql("SET LOCAL synchronize_seqscans = off")
+                        conn.exec_driver_sql("SET LOCAL max_parallel_workers_per_gather = 0")
 
                 release = self._install_timeout(conn, timeout)
                 cursor = conn.execute(text(sql), params or {})

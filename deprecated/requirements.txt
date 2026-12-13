@@ -1,0 +1,31 @@
+# Core
+SQLAlchemy>=2.0.30,<3
+networkx>=3.2,<4
+sqlglot>=25.0
+
+# Agent orchestration -- the query pipeline (drift_check -> retrieve ->
+# generate -> reflect) runs on a real langgraph.graph.StateGraph. The
+# dependency-free engine in argus/pipeline.py is kept only as a fallback for
+# an environment where this could not be installed.
+langgraph>=0.2.0,<0.3
+
+# Schema-RAG's vector layer -- FAISS similarity search over table
+# embeddings, layered on top of the BM25 + graph-expansion pass to catch
+# questions phrased in synonyms of the schema's own vocabulary.
+faiss-cpu>=1.8,<2
+numpy>=1.26,<3
+
+# Web UI
+fastapi>=0.110
+uvicorn[standard]>=0.29
+pydantic>=2.6
+
+# LLM (DeepSeek V4 Flash speaks the OpenAI Chat Completions API)
+openai>=1.30
+python-dotenv>=1.0
+
+# PostgreSQL driver -- not needed for SQLite / BIRD / Spider
+psycopg[binary]>=3.1 ; platform_system != "Emscripten"
+
+# Tests
+pytest>=8.0

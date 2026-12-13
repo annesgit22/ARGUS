@@ -27,7 +27,6 @@ import hashlib
 import logging
 import time
 from dataclasses import dataclass
-from decimal import Decimal
 from typing import Any, Callable, Iterable, Sequence
 
 from sqlalchemy import inspect
@@ -40,6 +39,13 @@ from ..models import (
     Relationship,
     SchemaSnapshot,
     TableProfile,
+)
+from ..values import (
+    is_canonical,
+    normalize_value,
+    sql_noncanonical,
+    sql_normalize,
+    sql_sample_key,
 )
 from .naming import KEY_TOKENS, is_key_like, name_similarity, describe_name_evidence, normalize_tokens
 
@@ -97,47 +103,22 @@ def type_compatibility_score(a: str, b: str) -> float:
     return 0.6 if types_compatible(a, b) else 0.0
 
 
-def normalize_value(value: Any) -> str | None:
-    """Canonicalise a cell so values compare across storage types.
-
-    ``1``, ``1.0``, and ``"1"`` all normalise to ``"1"``; blobs and empty
-    strings normalise to ``None`` so they never contribute to an overlap.
-    """
-    if value is None:
-        return None
-    if isinstance(value, bool):
-        return "1" if value else "0"
-    if isinstance(value, int):
-        return str(value)
-    if isinstance(value, (float, Decimal)):
-        as_float = float(value)
-        if as_float.is_integer():
-            return str(int(as_float))
-        return repr(round(as_float, 10))
-    if isinstance(value, (bytes, bytearray, memoryview)):
-        return None
-
-    text_value = str(value).strip()
-    if not text_value:
-        return None
-
-    # Text that is really a number normalises to the numeric form, so that
-    # "007" in one table matches 7 in another.
-    try:
-        as_float = float(text_value)
-    except (TypeError, ValueError):
-        return text_value.casefold()
-    if as_float.is_integer() and abs(as_float) < 1e15:
-        return str(int(as_float))
-    return repr(round(as_float, 10))
-
-
 @dataclass
 class _ColumnSample:
-    """Distinct values sampled from one column, plus whether that was complete."""
+    """Distinct values sampled from one column, plus whether that was complete.
+
+    ``size`` counts the raw distinct values fetched (before normalisation
+    merges any), and ``canonical`` records that every one of them already
+    was its own normalised form (see :func:`~argus.values.is_canonical`).
+    """
 
     values: frozenset[str]
     exhaustive: bool
+    size: int = 0
+    canonical: bool = False
+    # A partial sample drawn in the fixed hash order: a uniform pseudo-random
+    # subset of the column's values (see Explorer._implausible).
+    random: bool = False
 
 
 def integer_density(values: frozenset[str]) -> float | None:
@@ -180,18 +161,30 @@ def inclusion_evidence_factor(
 
 
 def evidence_factor_for_density(
-    child_values: frozenset[str], parent_density: float | None
+    child_values: frozenset[str],
+    parent_density: float | None,
+    settings: ExplorationSettings | None = None,
 ) -> float:
     """:func:`inclusion_evidence_factor` given an already-known parent density,
-    for parents too large to hold in memory."""
+    for parents too large to hold in memory.
+
+    The density breakpoints and factors come from ``settings`` (defaults:
+    0.85 -> 0.5, 0.5 -> 0.75).
+    """
     if parent_density is None:
         return 1.0  # non-integer domains do not overlap by accident
     if integer_density(child_values) is None:
         return 1.0
-    if parent_density >= 0.85:
-        return 0.5
-    if parent_density >= 0.5:
-        return 0.75
+    dense_density, dense_factor = 0.85, 0.5
+    semidense_density, semidense_factor = 0.5, 0.75
+    if settings is not None:
+        dense_density, dense_factor = settings.dense_density, settings.dense_factor
+        semidense_density = settings.semidense_density
+        semidense_factor = settings.semidense_factor
+    if parent_density >= dense_density:
+        return dense_factor
+    if parent_density >= semidense_density:
+        return semidense_factor
     return 1.0
 
 
@@ -217,6 +210,29 @@ def catalog_schema(database: Database, inspector: Any = None) -> str | None:
     return inspector.default_schema_name or "public"
 
 
+def partition_names(database: Database, schema: str | None) -> set[str]:
+    """Lower-case names of PostgreSQL partitions in ``schema``.
+
+    A partition holds a slice of its partitioned parent's rows. Listing it
+    as a table of its own would duplicate the parent -- every key of one
+    "included" in the other -- and hand the LLM a dozen copies of one table,
+    so exploration and drift detection both leave partitions out; queries
+    reach their rows through the parent.
+    """
+    if not database.dialect.startswith("postgres") or not schema:
+        return set()
+    result = database.execute(
+        "SELECT c.relname FROM pg_catalog.pg_class AS c "
+        "JOIN pg_catalog.pg_namespace AS n ON n.oid = c.relnamespace "
+        "WHERE c.relispartition AND n.nspname = :schema",
+        params={"schema": schema},
+    )
+    if not result.ok:
+        log.warning("Could not list partitions: %s", result.error)
+        return set()
+    return {str(row[0]).lower() for row in result.rows}
+
+
 class Explorer:
     """Deterministically derives a :class:`SchemaSnapshot` from a database."""
 
@@ -238,6 +254,8 @@ class Explorer:
         self.settings = settings or get_settings().exploration
         self.use_declared = use_declared
         self._samples: dict[str, _ColumnSample] = {}
+        self._tables_by_name: dict[str, TableProfile] = {}
+        self._canonical_parents: dict[str, bool] = {}
 
     # ----------------------------------------------------------------- public
 
@@ -245,6 +263,7 @@ class Explorer:
         """Run the full three-phase exploration."""
         started = time.monotonic()
         self._samples.clear()
+        self._canonical_parents.clear()
 
         def report(message: str, fraction: float) -> None:
             log.info("[%3d%%] %s", int(fraction * 100), message)
@@ -307,6 +326,7 @@ class Explorer:
         """
         started = time.monotonic()
         self._samples.clear()
+        self._canonical_parents.clear()
 
         def report(message: str, fraction: float) -> None:
             log.info("[%3d%%] %s", int(fraction * 100), message)
@@ -381,13 +401,15 @@ class Explorer:
 
         names = sorted(inspector.get_table_names(schema=schema))
         try:
-            names += sorted(inspector.get_view_names(schema=schema))
+            views = set(inspector.get_view_names(schema=schema))
         except Exception:  # some dialects/permissions do not expose views
-            pass
+            views = set()
+        names += sorted(views - set(names))
+        partitions = partition_names(self.db, schema)
 
         tables: list[TableProfile] = []
         for name in names:
-            if name.startswith("sqlite_"):
+            if name.startswith("sqlite_") or name.lower() in partitions:
                 continue
             if wanted is not None and name.lower() not in wanted:
                 continue
@@ -413,6 +435,7 @@ class Explorer:
                 schema=schema,
                 primary_key=pk_columns,
                 unique_constraints=unique_sets,
+                is_view=name in views,
             )
             pk_lower = {c.lower() for c in pk_columns}
             for col in columns:
@@ -488,7 +511,7 @@ class Explorer:
             layout: list[tuple[ColumnProfile, bool]] = []
             for col in batch:
                 qcol = quote_identifier(col.name, dialect)
-                wants_extrema = type_family(col.data_type) != "blob"
+                wants_extrema = self._wants_extrema(col)
                 selects.append(f"COUNT({qcol})")
                 selects.append(f"COUNT(DISTINCT {qcol})")
                 if wants_extrema:
@@ -497,7 +520,7 @@ class Explorer:
                 layout.append((col, wants_extrema))
 
             sql = f"SELECT {', '.join(selects)} FROM {source}"
-            result = self.db.execute(sql, row_limit=1)
+            result = self.db.execute(sql, row_limit=1, deterministic=True)
             if not result.ok or not result.rows:
                 log.warning(
                     "Aggregate profiling failed for %s (%s); falling back to per-column",
@@ -529,12 +552,35 @@ class Explorer:
         self._collect_example_values(table, source)
         table.fingerprint = fingerprint_table(table)
 
+    def _wants_extrema(self, col: ColumnProfile) -> bool:
+        """Whether MIN/MAX can be taken over ``col``.
+
+        PostgreSQL defines no ordering aggregates for uuid, boolean, json,
+        tsvector, geometric, and similar types. One such column in a batched
+        profiling query used to fail the whole batch, dropping every column
+        of the table to slow per-column profiling without min/max. Extrema
+        are only used for integer density and display, so they are taken
+        where every dialect supports them: numbers, dates and times, and
+        character text. SQLite orders any value, including untyped columns.
+        """
+        family = type_family(col.data_type)
+        if family == "blob":
+            return False
+        if not self.db.dialect.startswith("postgres"):
+            return True
+        if family == "text":
+            lowered = (col.data_type or "").lower()
+            return not any(marker in lowered for marker in ("uuid", "enum", "[]"))
+        return family in ("integer", "real", "date", "datetime", "time")
+
     def _profile_column_individually(
         self, col: ColumnProfile, source: str, rows: int, sampled: bool
     ) -> None:
         qcol = quote_identifier(col.name, self.db.dialect)
         result = self.db.execute(
-            f"SELECT COUNT({qcol}), COUNT(DISTINCT {qcol}) FROM {source}", row_limit=1
+            f"SELECT COUNT({qcol}), COUNT(DISTINCT {qcol}) FROM {source}",
+            row_limit=1,
+            deterministic=True,
         )
         col.row_count = rows
         col.distinct_is_exact = not sampled
@@ -555,7 +601,9 @@ class Explorer:
         if not columns:
             return
         select = ", ".join(quote_identifier(c.name, dialect) for c in columns)
-        result = self.db.execute(f"SELECT {select} FROM {source} LIMIT {count}", row_limit=count)
+        result = self.db.execute(
+            f"SELECT {select} FROM {source} LIMIT {count}", row_limit=count, deterministic=True
+        )
         if not result.ok:
             return
         for position, col in enumerate(columns):
@@ -625,9 +673,31 @@ class Explorer:
 
         With ``focus`` (lower-case table names), only candidate pairs that
         have a focus table on the child or parent side are considered.
+        Composite keys, when enabled, are searched after the single-column
+        pass (see :meth:`_infer_composite`).
         """
-        already = {(r.child_table.lower(), r.child_column.lower()) for r in declared}
+        inferred = self._infer_single_column(tables, declared, report, focus)
+        if self.settings.composite_fks:
+            report("Searching for composite foreign keys", 0.96)
+            known = {r.key.lower() for r in inferred} | {r.key.lower() for r in declared}
+            for rel in self._infer_composite(tables, focus):
+                if rel.key.lower() not in known:
+                    known.add(rel.key.lower())
+                    inferred.append(rel)
+        return inferred
 
+    def _infer_single_column(
+        self,
+        tables: Sequence[TableProfile],
+        declared: Sequence[Relationship],
+        report: ProgressFn,
+        focus: set[str] | None = None,
+    ) -> list[Relationship]:
+        """The single-column inclusion-dependency search."""
+        already = {(r.child_table.lower(), r.child_column.lower()) for r in declared}
+        self._tables_by_name = {t.name.lower(): t for t in tables}
+
+        self._exact_parent_stats(tables)
         parents = self._parent_candidates(tables)
         if not parents:
             return []
@@ -636,6 +706,8 @@ class Explorer:
         # only sample columns that actually take part in a candidate.
         pairs: list[tuple[TableProfile, ColumnProfile, TableProfile, ColumnProfile, float, float]] = []
         for child_table in tables:
+            if child_table.is_view:
+                continue
             for child_col in child_table.columns:
                 if (child_table.name.lower(), child_col.name.lower()) in already:
                     continue
@@ -703,6 +775,7 @@ class Explorer:
         report(f"Scoring {len(pairs)} candidate relationship(s)", 0.85)
         best: dict[tuple[str, str], Relationship] = {}
         db_checks = 0
+        screened = 0
 
         for index, group in enumerate(by_child.values()):
             child_table, child_col = group[0][0], group[0][1]
@@ -739,7 +812,12 @@ class Explorer:
                 incumbent = best.get(key)
                 if incumbent is not None and incumbent.confidence >= upper:
                     break
-                counts = self._db_inclusion(pair, self._sample_cap(child_table))
+                if self._implausible(child_sample, pair[3]):
+                    screened += 1
+                    continue
+                counts = self._db_inclusion(
+                    pair, self._sample_cap(child_table), child_sample
+                )
                 db_checks += 1
                 if counts is None:
                     continue
@@ -757,8 +835,241 @@ class Explorer:
                     0.85 + 0.10 * (index + 1) / len(by_child),
                 )
 
-        log.info("Relationship inference ran %d in-database inclusion check(s)", db_checks)
+        log.info(
+            "Relationship inference ran %d in-database inclusion check(s); "
+            "%d candidate(s) were screened out by the parent sample",
+            db_checks, screened,
+        )
         return self._drop_weaker_directions(best.values())
+
+    # ------------------------------------------------------ composite keys
+
+    _MAX_COMPOSITE_WIDTH = 4
+
+    def _infer_composite(
+        self, tables: Sequence[TableProfile], focus: set[str] | None
+    ) -> list[Relationship]:
+        """Foreign keys that reference a multi-column key as a unit.
+
+        Single-column search cannot see these: no one column of
+        ``section(course_id, sec_id, semester, year)`` is unique, so none
+        is a parent candidate. Here the parent is a declared multi-column
+        primary key or unique constraint (2-4 columns, none of them unique on
+        its own -- otherwise the key is not minimal and single-column search
+        already covers it). Candidate generation is kept tight for
+        precision: the child table must have a column of *exactly the same
+        name* for every key column, with compatible types. The child's
+        distinct tuples are then tested for inclusion in the parent's, and a
+        pass is reported the way the benchmarks score it: one edge per
+        column pair.
+
+        Two guards keep precision up:
+
+        * **Peers.** When the child's matching columns are also a key of the
+          child, and the parent's tuples are just as included in the child,
+          the two tables are peers keyed the same way (enrollments and
+          degrees, both by (campus, year)) -- values cannot say either one
+          references the other, so neither edge is reported.
+        * **Transitive matches.** A child that matches several composite
+          keys reports only the widest: circulation_history(document_id,
+          draft_number, copy_number) references draft_copies, not also
+          document_drafts(document_id, draft_number), which draft_copies
+          itself references.
+        """
+        matches: dict[str, list[tuple[set[str], list[Relationship]]]] = {}
+        for parent in tables:
+            if parent.is_view:
+                continue
+            for key in self._composite_keys(parent):
+                pcols = [parent.column(name) for name in key]
+                if any(c is None for c in pcols):
+                    continue
+                for child in tables:
+                    if (
+                        child.is_view
+                        or child.name.lower() == parent.name.lower()
+                        or child.row_count == 0
+                    ):
+                        continue
+                    if (
+                        focus is not None
+                        and child.name.lower() not in focus
+                        and parent.name.lower() not in focus
+                    ):
+                        continue
+                    ccols = [child.column(c.name) for c in pcols]
+                    if any(c is None for c in ccols):
+                        continue
+                    if not all(
+                        types_compatible(type_family(c.data_type), type_family(p.data_type))
+                        for c, p in zip(ccols, pcols)
+                    ):
+                        continue
+                    rels = self._measure_composite(child, ccols, parent, pcols)
+                    if not rels:
+                        continue
+                    mapped = {c.name.lower() for c in ccols}
+                    child_key = mapped in [
+                        {n.lower() for n in k} for k in self._composite_keys(child)
+                    ]
+                    if child_key:
+                        reverse = self._tuple_inclusion(parent, pcols, child, ccols)
+                        if reverse is None:
+                            continue
+                        total, matched, _ = reverse
+                        if total and matched / total >= self.settings.min_inclusion:
+                            continue  # peers: no orientation, no edge
+                    matches.setdefault(child.name.lower(), []).append((mapped, rels))
+
+        found: list[Relationship] = []
+        for candidates in matches.values():
+            for mapped, rels in candidates:
+                if any(mapped < other for other, _ in candidates):
+                    continue  # a wider key of the same child explains it
+                found.extend(rels)
+        return found
+
+    def _composite_keys(self, table: TableProfile) -> list[list[str]]:
+        keys: list[list[str]] = []
+        seen: set[tuple[str, ...]] = set()
+        candidates = [table.primary_key] + list(table.unique_constraints)
+        for key in candidates:
+            if not 2 <= len(key) <= self._MAX_COMPOSITE_WIDTH:
+                continue
+            marker = tuple(sorted(c.lower() for c in key))
+            if marker in seen:
+                continue
+            cols = [table.column(name) for name in key]
+            if any(c is None or type_family(c.data_type) == "blob" for c in cols):
+                continue
+            if any(self._parent_eligible(table, c) for c in cols):  # type: ignore[arg-type]
+                continue  # not minimal: one column is unique by itself
+            seen.add(marker)
+            keys.append(list(key))
+        return keys
+
+    def _tuple_inclusion(
+        self,
+        child: TableProfile,
+        ccols: list[ColumnProfile],
+        parent: TableProfile,
+        pcols: list[ColumnProfile],
+    ) -> tuple[int, int, bool] | None:
+        """``(sampled distinct child tuples, how many exist in the parent,
+        whether the sample was partial)``, or ``None`` if the query failed.
+
+        Tuples are sampled in a fixed hash order, like single columns, and
+        compared raw (as text across type families).
+        """
+        dialect = self.db.dialect
+        cap = self._sample_cap(child)
+        names = [f"v{i}" for i in range(len(ccols))]
+        qc = [quote_identifier(c.name, dialect) for c in ccols]
+        qp = [quote_identifier(p.name, dialect) for p in pcols]
+
+        distinct = (
+            "SELECT DISTINCT "
+            + ", ".join(f"{q} AS {n}" for q, n in zip(qc, names))
+            + f" FROM {self._qualified(child)} WHERE "
+            + " AND ".join(f"{q} IS NOT NULL" for q in qc)
+        )
+        joined = " || '|' || ".join(f"CAST(d.{n} AS TEXT)" for n in names)
+        key = sql_sample_key(f"({joined})", dialect)
+        order = f" ORDER BY {key}, " + ", ".join(f"d.{n}" for n in names) if key else ""
+        sample = (
+            "SELECT " + ", ".join(f"d.{n} AS {n}" for n in names)
+            + f" FROM ({distinct}) AS d{order} LIMIT {cap}"
+        )
+
+        child_side, parent_side = [], []
+        for n, c, p, q in zip(names, ccols, pcols, qp):
+            if type_family(c.data_type) != type_family(p.data_type):
+                child_side.append(f"CAST(s.{n} AS TEXT)")
+                parent_side.append(f"CAST({q} AS TEXT)")
+            else:
+                child_side.append(f"s.{n}")
+                parent_side.append(q)
+        sql = (
+            f"WITH s AS ({sample}) "
+            f"SELECT (SELECT COUNT(*) FROM s), "
+            f"(SELECT COUNT(*) FROM s WHERE ({', '.join(child_side)}) IN "
+            f"(SELECT {', '.join(parent_side)} FROM {self._qualified(parent)} WHERE "
+            + " AND ".join(f"{q} IS NOT NULL" for q in qp)
+            + ")), "
+            f"(SELECT COUNT(*) FROM (SELECT 1 AS one FROM ({distinct}) AS e "
+            f"LIMIT {cap + 1}) AS f)"
+        )
+        result = self.db.execute(sql, row_limit=1)
+        if not result.ok or not result.rows:
+            log.debug(
+                "Composite inclusion check failed for %s -> %s: %s",
+                child.name, parent.name, result.error,
+            )
+            return None
+        total, matched, available = (int(v or 0) for v in result.rows[0])
+        return total, matched, available > cap
+
+    def _measure_composite(
+        self,
+        child: TableProfile,
+        ccols: list[ColumnProfile],
+        parent: TableProfile,
+        pcols: list[ColumnProfile],
+    ) -> list[Relationship]:
+        """Tuple inclusion of ``child(ccols)`` in ``parent(pcols)``, scored."""
+        measured = self._tuple_inclusion(child, ccols, parent, pcols)
+        if measured is None:
+            return []
+        total, matched, sampled = measured
+        if total < max(3, self.settings.min_child_distinct):
+            return []
+        inclusion = matched / total
+        if inclusion < self.settings.min_inclusion:
+            return []
+
+        s = self.settings
+        type_score = sum(
+            type_compatibility_score(type_family(c.data_type), type_family(p.data_type))
+            for c, p in zip(ccols, pcols)
+        ) / len(ccols)
+        confidence = (
+            s.weight_inclusion * inclusion
+            + s.weight_name * 1.0  # every column name matches exactly
+            + s.weight_uniqueness * 1.0  # the key is declared unique as a unit
+            + s.weight_type * type_score
+        )
+        if sampled:
+            confidence *= s.penalty_sampled
+        confidence = round(min(0.98, confidence), 4)
+        if confidence < s.min_fk_confidence:
+            return []
+
+        child_key = ", ".join(c.name for c in ccols)
+        parent_key = f"{parent.name}({', '.join(p.name for p in pcols)})"
+        notes = (
+            f"{matched}/{total} distinct ({child_key}) tuples ({inclusion:.0%}) appear in "
+            f"the composite key {parent_key}; every key column is matched by name."
+        )
+        return [
+            Relationship(
+                child_table=child.name,
+                child_column=c.name,
+                parent_table=parent.name,
+                parent_column=p.name,
+                confidence=confidence,
+                sources=[
+                    EvidenceSource.VALUE_OVERLAP,
+                    EvidenceSource.NAME_MATCH,
+                    EvidenceSource.UNIQUENESS,
+                ],
+                inclusion=inclusion,
+                parent_uniqueness=1.0,
+                name_similarity=1.0,
+                sampled=sampled,
+                notes=notes,
+            )
+            for c, p in zip(ccols, pcols)
+        ]
 
     def _score(
         self,
@@ -774,12 +1085,13 @@ class Explorer:
             return None
 
         uniqueness = parent_col.distinct_fraction or 1.0
-        evidence_factor = evidence_factor_for_density(child_sample.values, parent_density)
+        s = self.settings
+        evidence_factor = evidence_factor_for_density(child_sample.values, parent_density, s)
         confidence = (
-            0.45 * (inclusion * evidence_factor)
-            + 0.42 * name_score
-            + 0.08 * min(1.0, uniqueness)
-            + 0.05 * type_score
+            s.weight_inclusion * (inclusion * evidence_factor)
+            + s.weight_name * name_score
+            + s.weight_uniqueness * min(1.0, uniqueness)
+            + s.weight_type * type_score
         )
 
         # A column that is its own table's surrogate primary key was
@@ -799,18 +1111,20 @@ class Explorer:
             )
         )
         if child_is_surrogate_pk and name_score < 0.8:
-            confidence *= 0.45
+            confidence *= s.penalty_surrogate_pk
 
         # A two-value child column is contained in almost any domain.
         if len(child_sample.values) < 3 and parent_col.distinct_count > 20:
-            confidence *= 0.6
+            confidence *= s.penalty_tiny_domain
 
         if sampled:
-            confidence *= 0.95
+            confidence *= s.penalty_sampled
 
         if child_table.name.lower() == parent_table.name.lower():
             # Self-references are real (manager_id) but rarer.
-            confidence *= 0.90 if name_score >= 0.8 else 0.70
+            confidence *= (
+                s.penalty_self_reference_named if name_score >= 0.8 else s.penalty_self_reference
+            )
 
         confidence = round(min(0.98, confidence), 4)
         if confidence < self.settings.min_fk_confidence:
@@ -836,7 +1150,9 @@ class Explorer:
         if confidence is None:
             return
         uniqueness = parent_col.distinct_fraction or 1.0
-        evidence_factor = evidence_factor_for_density(child_sample.values, parent_density)
+        evidence_factor = evidence_factor_for_density(
+            child_sample.values, parent_density, self.settings
+        )
 
         sources = [EvidenceSource.VALUE_OVERLAP]
         if name_score >= 0.8:
@@ -908,26 +1224,35 @@ class Explorer:
 
         A parent column must be effectively unique: either declared unique / a
         single-column primary key, or measured to have one distinct value per
-        non-null row. On tables profiled from a sample the measurement covers
-        the sample only; that is still accepted, because otherwise no large
-        table without declared keys could ever be referenced.
+        non-null row. On tables profiled from a sample, the sampled
+        measurement only nominates a column: :meth:`_exact_parent_stats`
+        re-measures it over the whole table first, so a column that is
+        unique in the sample but repeats later is not accepted.
         """
         candidates: list[tuple[TableProfile, ColumnProfile]] = []
         for table in tables:
-            single_pk = len(table.primary_key) == 1
+            if table.is_view:
+                continue
             for col in table.columns:
-                if type_family(col.data_type) == "blob":
-                    continue
-                if col.distinct_count <= 1:
-                    continue
-                declared_unique = col.is_unique or (single_pk and col.is_primary_key)
-                measured_unique = (
-                    col.distinct_count > 0
-                    and col.distinct_count == (col.row_count - col.null_count)
-                )
-                if declared_unique or measured_unique:
+                if self._parent_eligible(table, col):
                     candidates.append((table, col))
         return candidates
+
+    @staticmethod
+    def _declared_unique(table: TableProfile, col: ColumnProfile) -> bool:
+        """Unique by declaration: a unique constraint or a single-column primary key."""
+        return col.is_unique or (len(table.primary_key) == 1 and col.is_primary_key)
+
+    def _parent_eligible(self, table: TableProfile, col: ColumnProfile) -> bool:
+        """Whether ``col`` may sit on the referenced side, on its current statistics."""
+        if type_family(col.data_type) == "blob":
+            return False
+        if col.distinct_count <= 1:
+            return False
+        measured_unique = col.distinct_count > 0 and col.distinct_count == (
+            col.row_count - col.null_count
+        )
+        return self._declared_unique(table, col) or measured_unique
 
     def _is_child_candidate(self, table: TableProfile, col: ColumnProfile) -> bool:
         if type_family(col.data_type) == "blob":
@@ -967,12 +1292,58 @@ class Explorer:
             cap = self._sample_cap(table)
         self._sample_column(table, col, cap)
 
+    # The screen below rejects a candidate only when at least this many
+    # child values were expected in the parent's sample...
+    _SCREEN_MIN_EXPECTED = 50.0
+    # ...and fewer than this fraction of them were seen.
+    _SCREEN_MAX_RATIO = 0.25
+
+    def _implausible(self, child_sample: _ColumnSample, parent_col: ColumnProfile) -> bool:
+        """Whether a parent's own sample already rules out the inclusion.
+
+        A parent too large to hold in memory still has a partial sample,
+        drawn in a fixed hash order -- in effect a uniform random subset of
+        its distinct values. If at least ``min_inclusion`` of the child's
+        values were in the parent, about ``n * min_inclusion * T / N`` of them
+        (``n`` sampled of ``N`` parent values, ``T`` child values) would turn
+        up in that subset. When that expectation is at least 50 and fewer
+        than a quarter of it are seen, the candidate is rejected without
+        scanning the parent in the database. By a Chernoff bound the chance
+        of rejecting a true inclusion this way is below 1e-6.
+
+        Only exact parent counts are used; otherwise nothing is screened.
+        """
+        parent_sample = self._samples.get(parent_col.qualified_name)
+        if (
+            parent_sample is None
+            or parent_sample.exhaustive
+            or not parent_sample.random
+            or not parent_sample.values
+        ):
+            return False
+        if not parent_col.distinct_is_exact or parent_col.distinct_count <= 0:
+            return False
+        sampled = len(parent_sample.values)
+        total = parent_col.distinct_count
+        if sampled >= total:
+            return False
+        child = len(child_sample.values)
+        expected = sampled * self.settings.min_inclusion * min(child, total) / total
+        if expected < self._SCREEN_MIN_EXPECTED:
+            return False
+        observed = len(child_sample.values & parent_sample.values)
+        return observed < self._SCREEN_MAX_RATIO * expected
+
     def _parent_density(self, col: ColumnProfile, sample: _ColumnSample) -> float | None:
         """Integer density of a parent column (see :func:`integer_density`).
 
-        Taken from the values when all are held; otherwise estimated from the
-        profiled distinct count and min/max, since an arbitrary slice of a
-        dense key column is not itself dense.
+        Taken from the values when all are held. Otherwise it comes from the
+        column's distinct count and min/max, which for every parent candidate
+        of a sampled table are exact whole-table figures (see
+        :meth:`_exact_parent_stats`). An estimate from a sample would be
+        badly wrong: 200k sampled values of a 10M-span dense key would read
+        as density 0.02 instead of ~1.0, and the coincidence discount would
+        never apply.
         """
         if sample.exhaustive:
             return integer_density(sample.values)
@@ -983,75 +1354,292 @@ class Explorer:
         span = high - low + 1
         if span <= 0 or col.distinct_count <= 0:
             return None
-        return min(1.0, col.distinct_count / span)
+        distinct = col.distinct_count
+        if not col.distinct_is_exact and col.is_unique:
+            # The exact statistics query failed. A declared-unique column has
+            # one distinct value per non-null row, so scale the sampled
+            # non-null fraction up to the whole table instead.
+            distinct = max(distinct, round(self._table_rows(col) * (1.0 - col.null_fraction)))
+        return min(1.0, distinct / span)
+
+    def _table_rows(self, col: ColumnProfile) -> int:
+        table = self._tables_by_name.get(col.table.lower())
+        return table.row_count if table is not None else col.row_count
+
+    def _exact_parent_stats(self, tables: Sequence[TableProfile]) -> None:
+        """Replace sampled statistics with exact ones for potential parents.
+
+        On a table profiled from a sample, a column that is unique *within
+        the sample* may still repeat further on, and accepting it as a parent
+        is a false-positive source. Its min/max and distinct count are also
+        the sample's, which corrupts the density estimate behind the
+        coincidence discount. So every column of a sampled table that would
+        qualify as a parent is measured over the whole table -- one query
+        per table, falling back to one per column -- and its profile updated
+        with the exact figures. A column that turns out not to be unique is
+        then rejected by :meth:`_parent_candidates` like any other.
+
+        Declared-unique columns skip ``COUNT(DISTINCT)``: the constraint
+        already guarantees one distinct value per non-null row. If even the
+        per-column query fails (a timeout on a huge table), the sampled
+        figures are kept, which is the previous behaviour.
+        """
+        dialect = self.db.dialect
+        for table in tables:
+            if table.row_count <= 0:
+                continue
+            wanted = [
+                col
+                for col in table.columns
+                if not col.distinct_is_exact and self._parent_eligible(table, col)
+            ]
+            if not wanted:
+                continue
+            qtable = self._qualified(table)
+
+            def exprs(col: ColumnProfile, table: TableProfile = table) -> list[str]:
+                qcol = quote_identifier(col.name, dialect)
+                parts = [f"COUNT({qcol})"]
+                if not self._declared_unique(table, col):
+                    parts.append(f"COUNT(DISTINCT {qcol})")
+                if self._wants_extrema(col):
+                    parts += [f"MIN({qcol})", f"MAX({qcol})"]
+                return parts
+
+            def apply(
+                col: ColumnProfile, row: Sequence[Any], table: TableProfile = table
+            ) -> None:
+                values = list(row)
+                non_null = int(values.pop(0) or 0)
+                distinct = (
+                    non_null if self._declared_unique(table, col) else int(values.pop(0) or 0)
+                )
+                col.row_count = table.row_count
+                col.null_count = max(0, table.row_count - non_null)
+                col.distinct_count = distinct
+                col.distinct_is_exact = True
+                if self._wants_extrema(col):
+                    low, high = values
+                    col.min_value = None if low is None else str(low)[:120]
+                    col.max_value = None if high is None else str(high)[:120]
+
+            select = ", ".join(e for col in wanted for e in exprs(col))
+            result = self.db.execute(f"SELECT {select} FROM {qtable}", row_limit=1)
+            if result.ok and result.rows:
+                row = result.rows[0]
+                cursor = 0
+                for col in wanted:
+                    width = len(exprs(col))
+                    apply(col, row[cursor : cursor + width])
+                    cursor += width
+                continue
+
+            for col in wanted:
+                single = self.db.execute(
+                    f"SELECT {', '.join(exprs(col))} FROM {qtable}", row_limit=1
+                )
+                if single.ok and single.rows:
+                    apply(col, single.rows[0])
+                else:
+                    log.warning(
+                        "Could not verify uniqueness of %s over the whole table (%s); "
+                        "keeping its sampled statistics",
+                        col.qualified_name, single.error,
+                    )
 
     def _db_inclusion(
         self,
         pair: tuple[TableProfile, ColumnProfile, TableProfile, ColumnProfile, float, float],
         cap: int,
+        child_sample: _ColumnSample,
     ) -> tuple[int, int] | None:
         """Containment of a child sample in the *entire* parent column.
 
         Returns ``(sampled distinct child values, how many exist in the
         parent)``, or ``None`` if the query failed or timed out.
+
+        Values must compare exactly as they do in memory, through
+        :func:`~argus.values.normalize_value` -- otherwise "007" against 7,
+        or "ABC" against "abc", would match when the parent fits in memory
+        and fail when it does not. Raw values are compared first, since that
+        can use an index; when every child value matches raw, it matches
+        normalised too. An incomplete raw match is re-measured on normalised
+        values -- unless the child sample and the whole parent column hold
+        only canonical values, for which raw and normalised comparison
+        agree, so the re-measurement could not change the answer.
         """
         child_table, child_col, parent_table, parent_col, _, _ = pair
         dialect = self.db.dialect
+        child_family = type_family(child_col.data_type)
+        parent_family = type_family(parent_col.data_type)
 
-        def qualified(table: TableProfile) -> str:
-            name = quote_identifier(table.name, dialect)
-            return f"{quote_identifier(table.schema, dialect)}.{name}" if table.schema else name
-
-        ccol = quote_identifier(child_col.name, dialect)
         pcol = quote_identifier(parent_col.name, dialect)
+        # A sample the unordered query already fetched in full is the same
+        # set in any order; only a partial one needs the fixed hash order --
+        # and only if the in-memory sample could be drawn that way too (on a
+        # huge column the hash-ordered sample can time out, in which case
+        # the scan-order sample it fell back to is matched here).
+        complete = child_sample.exhaustive and child_sample.size <= cap
+        fell_back = not child_sample.exhaustive and not child_sample.random
+        ordered = not complete and not fell_back
+        parent_source = f"{self._qualified(parent_table)} WHERE {pcol} IS NOT NULL"
+
         value, parent_value = "s.v", pcol
-        if type_family(child_col.data_type) != type_family(parent_col.data_type):
+        if child_family != parent_family:
             value, parent_value = "CAST(s.v AS TEXT)", f"CAST({pcol} AS TEXT)"
 
-        sql = (
-            f"WITH s AS (SELECT DISTINCT {ccol} AS v FROM {qualified(child_table)} "
-            f"WHERE {ccol} IS NOT NULL LIMIT {cap}) "
+        def raw_check(child_values: str) -> tuple[int, int] | None:
+            return self._count_inclusion(
+                f"WITH s AS ({child_values}) "
+                f"SELECT (SELECT COUNT(*) FROM s), "
+                f"(SELECT COUNT(*) FROM s WHERE {value} IN "
+                f"(SELECT {parent_value} FROM {parent_source}))",
+                pair,
+            )
+
+        child_values = self._distinct_sql(child_table, child_col, cap, ordered=ordered)
+        raw = raw_check(child_values)
+        if raw is None and ordered:
+            # Sorting the child's values on top of the containment check can
+            # exceed the time budget; a scan-order sample beats no answer.
+            log.warning(
+                "Hash-ordered inclusion check %s -> %s failed; retrying in scan order",
+                child_col.qualified_name, parent_col.qualified_name,
+            )
+            child_values = self._distinct_sql(child_table, child_col, cap, ordered=False)
+            raw = raw_check(child_values)
+        if raw is None or raw[1] >= raw[0]:
+            return raw
+        if child_sample.canonical and self._parent_canonical(parent_table, parent_col):
+            return raw
+
+        child_norm = sql_normalize("u.v", child_family, dialect)
+        parent_norm = sql_normalize(pcol, parent_family, dialect)
+        if child_norm is None or parent_norm is None:
+            return raw
+        normalised = self._count_inclusion(
+            f"WITH s AS (SELECT DISTINCT {child_norm} AS v FROM ({child_values}) AS u "
+            f"WHERE {child_norm} IS NOT NULL) "
             f"SELECT (SELECT COUNT(*) FROM s), "
-            f"(SELECT COUNT(*) FROM s WHERE {value} IN "
-            f"(SELECT {parent_value} FROM {qualified(parent_table)} WHERE {pcol} IS NOT NULL))"
+            f"(SELECT COUNT(*) FROM s WHERE s.v IN "
+            f"(SELECT {parent_norm} FROM {parent_source}))",
+            pair,
         )
+        # A failed normalised check (a timeout, say) keeps the raw verdict.
+        return normalised if normalised is not None else raw
+
+    def _parent_canonical(self, table: TableProfile, col: ColumnProfile) -> bool:
+        """Whether every value of a parent column is provably canonical (cached)."""
+        key = col.qualified_name
+        if key not in self._canonical_parents:
+            count_sql = sql_noncanonical(
+                quote_identifier(col.name, self.db.dialect),
+                type_family(col.data_type),
+                self.db.dialect,
+            )
+            canonical = False
+            if count_sql == "0":
+                canonical = True
+            elif count_sql is not None:
+                result = self.db.execute(
+                    f"SELECT {count_sql} FROM {self._qualified(table)}", row_limit=1
+                )
+                canonical = bool(
+                    result.ok and result.rows and int(result.rows[0][0] or 0) == 0
+                )
+            self._canonical_parents[key] = canonical
+        return self._canonical_parents[key]
+
+    def _count_inclusion(self, sql: str, pair: tuple) -> tuple[int, int] | None:
         result = self.db.execute(sql, row_limit=1)
         if not result.ok or not result.rows:
             log.debug(
                 "In-database inclusion check failed for %s -> %s: %s",
-                child_col.qualified_name, parent_col.qualified_name, result.error,
+                pair[1].qualified_name, pair[3].qualified_name, result.error,
             )
             return None
         total, matched = result.rows[0]
         return int(total or 0), int(matched or 0)
 
+    def _qualified(self, table: TableProfile) -> str:
+        dialect = self.db.dialect
+        name = quote_identifier(table.name, dialect)
+        return f"{quote_identifier(table.schema, dialect)}.{name}" if table.schema else name
+
+    def _distinct_sql(
+        self, table: TableProfile, col: ColumnProfile, limit: int, *, ordered: bool = True
+    ) -> str:
+        """Up to ``limit`` distinct non-null values of one column.
+
+        ``ordered`` draws them in a fixed pseudo-random order (a hash of each
+        value, see :func:`~argus.values.sample_key`), so a partial sample is
+        the same on every run regardless of physical layout, vacuuming, or
+        parallel scans, without the bias of taking the lowest values. The
+        in-memory and in-database paths share this query, so they sample the
+        same values. Where the dialect has no hash, the order is the scan's.
+        """
+        dialect = self.db.dialect
+        qcol = quote_identifier(col.name, dialect)
+        distinct = (
+            f"SELECT DISTINCT {qcol} AS v FROM {self._qualified(table)} "
+            f"WHERE {qcol} IS NOT NULL"
+        )
+        key = sql_sample_key("d.v", dialect) if ordered else None
+        if key is None:
+            return f"{distinct} LIMIT {limit}"
+        return f"SELECT d.v AS v FROM ({distinct}) AS d ORDER BY {key}, d.v LIMIT {limit}"
+
     def _sample_column(self, table: TableProfile, col: ColumnProfile, cap: int) -> None:
-        """Fetch up to ``cap`` distinct values for one column."""
+        """Fetch up to ``cap`` distinct values for one column.
+
+        The unordered query comes first: it stops after ``cap + 1`` distinct
+        values, and when the column has no more than ``cap`` of them it
+        returns all of them, in whatever order -- complete, so deterministic.
+        Only a column with more distinct values than that is re-sampled in
+        the fixed hash order, which has to read and sort all of them.
+        """
         if col.qualified_name in self._samples:
             return
 
-        dialect = self.db.dialect
-        qtable = quote_identifier(table.name, dialect)
-        if table.schema:
-            qtable = f"{quote_identifier(table.schema, dialect)}.{qtable}"
-        qcol = quote_identifier(col.name, dialect)
-
         result = self.db.execute(
-            f"SELECT DISTINCT {qcol} FROM {qtable} "
-            f"WHERE {qcol} IS NOT NULL LIMIT {cap + 1}",
+            self._distinct_sql(table, col, cap + 1, ordered=False),
             row_limit=cap + 1,
+            deterministic=True,
         )
+        hash_ordered = False
+        if result.ok and len(result.rows) > cap:
+            ordered = self.db.execute(
+                self._distinct_sql(table, col, cap + 1), row_limit=cap + 1
+            )
+            if ordered.ok:
+                result = ordered
+                hash_ordered = sql_sample_key("v", self.db.dialect) is not None
+            else:
+                # Sorting a huge column can exceed the time budget where
+                # stopping at the first cap+1 values did not. A scan-order
+                # sample is better than none.
+                log.warning(
+                    "Hash-ordered sample of %s failed (%s); keeping the scan-order one",
+                    col.qualified_name, ordered.error,
+                )
         if not result.ok:
             log.debug("Could not sample %s: %s", col.qualified_name, result.error)
             self._samples[col.qualified_name] = _ColumnSample(frozenset(), True)
             return
 
         exhaustive = len(result.rows) <= cap
-        values = {normalize_value(row[0]) for row in result.rows[:cap]}
+        raw = [row[0] for row in result.rows[:cap]]
+        values = {normalize_value(value) for value in raw}
         values.discard(None)
         self._samples[col.qualified_name] = _ColumnSample(
             frozenset(values),  # type: ignore[arg-type]
             exhaustive,
+            size=len(raw),
+            # One Python type only: 7 and "7" are both canonical, yet are two
+            # raw values that normalise to one.
+            canonical=len({type(value) for value in raw}) <= 1
+            and all(is_canonical(value) for value in raw),
+            random=hash_ordered and not exhaustive,
         )
 
     # ------------------------------------------------------------------ merge

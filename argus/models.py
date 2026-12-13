@@ -106,6 +106,10 @@ class TableProfile:
     primary_key: list[str] = field(default_factory=list)
     unique_constraints: list[list[str]] = field(default_factory=list)
     fingerprint: str = ""
+    # A view holds no data of its own: every column it copies from a base
+    # table is trivially "included" in that table, so views are profiled and
+    # retrievable but never take part in relationship inference.
+    is_view: bool = False
 
     @property
     def qualified_name(self) -> str:
@@ -127,6 +131,7 @@ class TableProfile:
             "primary_key": self.primary_key,
             "unique_constraints": self.unique_constraints,
             "fingerprint": self.fingerprint,
+            "is_view": self.is_view,
             "columns": [c.to_dict() for c in self.columns],
         }
 

@@ -36,6 +36,12 @@ from ..models import (
 
 SCHEMA_VERSION = 1
 
+# How far one query moves a belief's confidence. A failure moves it further
+# than a success: a wrong join usually still executes, so success says
+# little, while a failure that implicates the belief says more.
+CONFIRMATION_STEP = 0.02
+REFUTATION_STEP = 0.15
+
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (
     key   TEXT PRIMARY KEY,
@@ -257,8 +263,22 @@ class Memory:
     def upsert_hypothesis(self, hypothesis: Hypothesis) -> int:
         """Insert or update one hypothesis, keyed on (database, kind, subject).
 
-        An existing CONFIRMED hypothesis is not silently downgraded by a fresh
-        exploration; its confidence is raised to the better of the two.
+        A fresh exploration supplies new *evidence*; queries supplied
+        *experience*, recorded as the hypothesis's confirmation and
+        refutation counts. Re-exploring must keep both, rather than letting
+        either one win outright:
+
+        * A belief from the catalog (``hypothesis.status`` CONFIRMED, e.g. a
+          declared key) is authoritative and is stored as given.
+        * An inferred belief takes the freshly inferred confidence, adjusted
+          by its execution history with the same steps queries apply
+          (+0.02 per confirmation, -0.15 per refutation). So a refutation is
+          not erased by the next exploration, and a confirmation no longer
+          pins a belief at its old confidence when the evidence weakens.
+          Its CONFIRMED or REFUTED status, earned by queries, is kept.
+        * A STALE belief was invalidated by a schema change, so its old
+          experience no longer applies: it is re-derived from the fresh
+          evidence alone (its counts are kept as history).
         """
         now = utcnow()
         with self._tx() as conn:
@@ -296,17 +316,27 @@ class Memory:
                 hypothesis.id = int(cursor.lastrowid)
                 return hypothesis.id
 
-            was_confirmed = existing["status"] == HypothesisStatus.CONFIRMED.value
-            status = (
-                HypothesisStatus.CONFIRMED.value
-                if was_confirmed
-                else hypothesis.status.value
+            status = hypothesis.status.value
+            confidence = hypothesis.confidence
+            learned = (
+                HypothesisStatus.CONFIRMED.value,
+                HypothesisStatus.REFUTED.value,
             )
-            confidence = (
-                max(existing["confidence"], hypothesis.confidence)
-                if was_confirmed
-                else hypothesis.confidence
-            )
+            if (
+                hypothesis.status != HypothesisStatus.CONFIRMED
+                and existing["status"] != HypothesisStatus.STALE.value
+            ):
+                confidence = min(
+                    0.99,
+                    max(
+                        0.05,
+                        hypothesis.confidence
+                        + CONFIRMATION_STEP * existing["confirmations"]
+                        - REFUTATION_STEP * existing["refutations"],
+                    ),
+                )
+                if existing["status"] in learned:
+                    status = existing["status"]
             conn.execute(
                 """
                 UPDATE hypotheses
@@ -426,13 +456,14 @@ class Memory:
                 UPDATE hypotheses
                 SET status = ?,
                     confirmations = confirmations + 1,
-                    confidence = MIN(0.99, confidence + 0.02),
+                    confidence = MIN(0.99, confidence + ?),
                     updated_at = ?
                 WHERE database_id = ? AND subject IN ({placeholders})
                   AND status != ?
                 """,
                 [
                     HypothesisStatus.CONFIRMED.value,
+                    CONFIRMATION_STEP,
                     now,
                     database_id,
                     *subjects,
@@ -457,7 +488,7 @@ class Memory:
                 f"""
                 UPDATE hypotheses
                 SET refutations = refutations + 1,
-                    confidence = MAX(0.05, confidence - 0.15),
+                    confidence = MAX(0.05, confidence - ?),
                     status = CASE
                         WHEN refutations + 1 >= 2 THEN ?
                         ELSE status
@@ -466,6 +497,7 @@ class Memory:
                 WHERE database_id = ? AND subject IN ({placeholders})
                 """,
                 [
+                    REFUTATION_STEP,
                     HypothesisStatus.REFUTED.value,
                     now,
                     database_id,
@@ -633,6 +665,7 @@ def snapshot_from_dict(data: dict[str, Any]) -> SchemaSnapshot:
             primary_key=list(raw_table.get("primary_key", [])),
             unique_constraints=[list(u) for u in raw_table.get("unique_constraints", [])],
             fingerprint=raw_table.get("fingerprint", ""),
+            is_view=raw_table.get("is_view", False),
         )
         for raw_col in raw_table.get("columns", []):
             table.columns.append(

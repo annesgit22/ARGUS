@@ -86,6 +86,61 @@ class ExplorationSettings:
         default_factory=lambda: _env_int("ARGUS_FULL_SCAN_ROW_LIMIT", 200_000)
     )
 
+    # Infer foreign keys that reference a multi-column primary key or unique
+    # constraint as a unit (takes(course_id, sec_id, semester, year) ->
+    # section). Off by default: it recovers composite edges single-column
+    # search cannot, but it also reports genuine-but-undeclared tuple
+    # inclusions (formula_1's pitStops -> lapTimes), and it has not been
+    # tuned on a held-out benchmark split. See README "Composite keys".
+    composite_fks: bool = field(
+        default_factory=lambda: os.getenv("ARGUS_COMPOSITE_FKS", "0").strip().lower()
+        in ("1", "true", "yes", "on")
+    )
+
+    # --- Relationship scoring. The defaults are the calibrated values; change
+    # them only against a held-out benchmark split, never the one you report.
+    # Confidence = w_inclusion * inclusion * density factor
+    #            + w_name * name similarity + w_uniqueness * parent uniqueness
+    #            + w_type * type compatibility, then multiplied by penalties.
+    weight_inclusion: float = field(
+        default_factory=lambda: _env_float("ARGUS_WEIGHT_INCLUSION", 0.45)
+    )
+    weight_name: float = field(default_factory=lambda: _env_float("ARGUS_WEIGHT_NAME", 0.42))
+    weight_uniqueness: float = field(
+        default_factory=lambda: _env_float("ARGUS_WEIGHT_UNIQUENESS", 0.08)
+    )
+    weight_type: float = field(default_factory=lambda: _env_float("ARGUS_WEIGHT_TYPE", 0.05))
+    # Coincidence discount: a parent whose integer values fill at least
+    # dense_density of their range has its inclusion multiplied by
+    # dense_factor; at least semidense_density, by semidense_factor.
+    dense_density: float = field(default_factory=lambda: _env_float("ARGUS_DENSE_DENSITY", 0.85))
+    dense_factor: float = field(default_factory=lambda: _env_float("ARGUS_DENSE_FACTOR", 0.5))
+    semidense_density: float = field(
+        default_factory=lambda: _env_float("ARGUS_SEMIDENSE_DENSITY", 0.5)
+    )
+    semidense_factor: float = field(
+        default_factory=lambda: _env_float("ARGUS_SEMIDENSE_FACTOR", 0.75)
+    )
+    # Multipliers applied to the confidence of a candidate whose child is
+    # its own table's surrogate key, whose child has under three distinct
+    # values, that was measured from a sample, or that is a self-reference
+    # with / without a hierarchy name (manager_id) backing it.
+    penalty_surrogate_pk: float = field(
+        default_factory=lambda: _env_float("ARGUS_PENALTY_SURROGATE_PK", 0.45)
+    )
+    penalty_tiny_domain: float = field(
+        default_factory=lambda: _env_float("ARGUS_PENALTY_TINY_DOMAIN", 0.6)
+    )
+    penalty_sampled: float = field(
+        default_factory=lambda: _env_float("ARGUS_PENALTY_SAMPLED", 0.95)
+    )
+    penalty_self_reference_named: float = field(
+        default_factory=lambda: _env_float("ARGUS_PENALTY_SELF_REFERENCE_NAMED", 0.90)
+    )
+    penalty_self_reference: float = field(
+        default_factory=lambda: _env_float("ARGUS_PENALTY_SELF_REFERENCE", 0.70)
+    )
+
 
 @dataclass
 class LLMSettings:

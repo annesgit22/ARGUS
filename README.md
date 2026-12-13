@@ -29,7 +29,8 @@ fully reproducible.
 | Validation & self-correction | Hybrid | Complete |
 | Reasoning & decision trace | Hybrid | Complete |
 
-187 tests, all passing:
+The test suite runs offline, with no API key (PostgreSQL-only tests skip
+themselves when no server is reachable):
 
 ```bash
 pytest tests/ -q
@@ -100,7 +101,13 @@ understanding.
 
 A column can only be on the **referenced** side of a foreign key if it is
 effectively unique — declared unique, a single-column primary key, or measured
-to have exactly one distinct value per non-null row. Candidate pairs are then
+to have exactly one distinct value per non-null row. On a table too large to
+profile in full, a column that is unique *in the sample* is re-measured over the
+whole table before it is accepted, so a column that repeats later on is never
+mistaken for a key. Views are profiled (they can still be queried) but never
+take part in inference — every column a view copies is trivially "included" in
+its source table — and PostgreSQL partitions are folded into their partitioned
+parent rather than listed as tables of their own. Candidate pairs are then
 filtered on type compatibility and on domain size: a child column with more
 distinct values than its candidate parent cannot possibly be contained in it.
 
@@ -109,8 +116,18 @@ distinct values than its candidate parent cannot possibly be contained in it.
 For each surviving pair, ARGUS samples distinct values from both columns and
 computes the **inclusion coefficient** — the fraction of the child's distinct
 values that appear in the parent's. Values are normalised first, so `1`, `1.0`,
-and `"007"` all compare equal; this is what lets it match an integer key in one
-table against the same key stored as text in another.
+and `"007"` all compare equal, and text is trimmed and case-folded; this is what
+lets it match an integer key in one table against the same key stored as text in
+another. A parent too large to hold in memory is checked inside the database
+with the *same* normalisation (on SQLite, the very same Python function,
+registered as a SQL function; on PostgreSQL, an equivalent SQL expression), so a
+pair never passes on one path and fails on the other.
+
+Samples are reproducible. A column with more distinct values than the sample
+holds is sampled in a fixed pseudo-random order (a hash of each value), not in
+scan order — which on PostgreSQL varies with parallel and synchronized scans —
+and not lowest-first, which would make any child look included in any dense key
+range starting at 1.
 
 ### 3. Correct for coincidence — the part that matters
 
@@ -165,7 +182,9 @@ with penalties for a child column that is its own table's surrogate primary key
 comparisons. Only the best parent per child column survives, and when `A.x → B.y`
 and `B.y → A.x` both pass, only the stronger direction is kept.
 
-Every threshold in this pipeline is configurable through `.env`.
+Every threshold, weight, and penalty in this pipeline is configurable through
+`.env` (see [Configuration](#configuration)); the defaults are the calibrated
+values shown above.
 
 ### Measured results
 
@@ -185,6 +204,21 @@ spider: relationship discovery over 4 database(s)
 referencing it are `student_id`, `friend_id`, and `liked_id`. There is no exact
 name match to lean on, and all the values are integers.
 
+On the full benchmarks, exploring blind (declared keys hidden) and scored
+undirected against the keys each database declares:
+
+| Benchmark | Databases | Precision | Recall | F1 |
+|---|---|---|---|---|
+| Spider (train + dev) | 166 | 0.871 | 0.763 | 0.814 |
+| Spider test, databases unseen in train/dev | 40 | 0.886 | 0.892 | 0.889 |
+| BIRD dev | 11 | 0.728 | 0.644 | 0.684 |
+
+Most remaining misses are structural rather than threshold-limited: references to
+non-unique columns (BIRD's `european_football_2` player slots), naming with no
+signal (`student_club`'s `link_to_*` columns), and composite keys (see Known
+limitations). Benchmark ground truth also understates precision: Spider and BIRD
+leave some genuine relationships undeclared, and those count as false positives.
+
 ---
 
 ## Persistent schema memory
@@ -199,13 +233,26 @@ refuted   → queries that relied on it failed, twice, in ways that implicate it
 stale     → the schema changed underneath it; it must be re-derived
 ```
 
+"Relied on" is read from the SQL itself, not from the tables it touched: a
+relationship is confirmed only when the query actually equates its two columns
+(in `JOIN ... ON`, `WHERE`, `USING`, or an `IN (SELECT ...)` semi-join, parsed
+with `sqlglot`). A query that merely reads `orders` and `customers` does not
+vouch for every edge between them. Likewise a failure refutes only what it
+names: `no such column: o.cust_ref` refutes a believed join on `cust_ref`,
+while a bad column in the `SELECT` list refutes nothing.
+
 Confidence moves with use. A successful query nudges the hypotheses it depended
 on upward; a `no such column` failure nudges them down. A **syntax error or a
 timeout changes nothing** — those say the SQL was wrong, not that the schema
 knowledge was. A belief only flips to `refuted` after failing twice, because one
 failed query is weak evidence.
 
-Re-exploring never silently downgrades a confirmed belief.
+Re-exploring keeps both kinds of knowledge. An inferred belief takes the freshly
+inferred confidence *plus* its execution history (+0.02 per confirmation, −0.15
+per refutation), and keeps the `confirmed`/`refuted` status queries gave it — so
+a refutation is not erased by the next exploration, and a confirmation no longer
+pins a belief whose evidence has weakened. Beliefs read from the catalog stay
+authoritative, and a `stale` belief is re-derived from fresh evidence alone.
 
 The second time you connect to the same database, exploration is skipped
 entirely and knowledge is read back from memory.
@@ -278,11 +325,15 @@ that question needs:
    customers and products retrieves `orders` and `order_items` without ever
    naming them.
 3. **Vector rescue** — a FAISS index over the same per-table documents, embedded
-   with a deterministic hashing scheme (no model download, fully offline). It
-   only ever adds tables the first two stages missed, and only while there is
-   still room under `max_tables`; it never reorders or removes what BM25 and
-   graph expansion already selected. This is what catches a question phrased
-   entirely in synonyms of the schema's own vocabulary.
+   with a deterministic hashing scheme (a stable BLAKE2b feature hash: no model
+   download, fully offline, identical on every run). It only ever adds tables the
+   first two stages missed, and only while there is still room under
+   `max_tables`; it never reorders or removes what BM25 and graph expansion
+   already selected. Being a bag of hashed tokens, it has **no notion of
+   synonyms** — "buyer" and "customer" share nothing — so it can only re-weight
+   lexical overlap. Measured on all 1,534 BIRD dev questions it added no table
+   that BM25 and graph expansion had not already chosen; matching questions
+   phrased in synonyms would need a learned embedding model.
 
 BM25 and graph expansion stay deterministic and offline, which is what keeps
 benchmark runs reproducible; the vector layer is additive on top of that, not
@@ -456,7 +507,12 @@ argus/
 tests/
   fixtures.py            the sales test database, with and without FKs
   spider_fixtures.py     replicas of four real Spider schemas
-  test_argus.py          187 tests
+  test_argus.py          core test suite
+  test_findings.py       regression tests for the accuracy fixes
+  test_live_drift.py     PostgreSQL DDL listener tests
+bench/
+  accuracy_suite.py      blind discovery scored on local SQLite/PostgreSQL databases
+  retrieval_suite.py     Schema-RAG table recall on the BIRD dev questions
 ```
 
 ---
@@ -472,6 +528,11 @@ knowing:
 | `ARGUS_MIN_FK_CONFIDENCE` | `0.55` | Minimum score to record a relationship |
 | `ARGUS_DISTINCT_SAMPLE_LIMIT` | `5000` | Distinct values sampled per column |
 | `ARGUS_FULL_SCAN_ROW_LIMIT` | `200000` | Above this, tables are profiled from a sample |
+| `ARGUS_COMPOSITE_FKS` | `0` | Also infer foreign keys onto multi-column keys |
+| `ARGUS_WEIGHT_INCLUSION` / `_NAME` / `_UNIQUENESS` / `_TYPE` | `0.45` / `0.42` / `0.08` / `0.05` | Confidence weights |
+| `ARGUS_DENSE_DENSITY` / `ARGUS_DENSE_FACTOR` | `0.85` / `0.5` | Coincidence discount for dense integer parents |
+| `ARGUS_SEMIDENSE_DENSITY` / `ARGUS_SEMIDENSE_FACTOR` | `0.5` / `0.75` | Milder discount for semi-dense parents |
+| `ARGUS_PENALTY_*` | see `.env.example` | Surrogate-key, tiny-domain, sampled, and self-reference penalties |
 | `ARGUS_MAX_CORRECTION_ATTEMPTS` | `3` | Self-correction budget per question |
 | `ARGUS_QUERY_TIMEOUT` | `30` | Wall-clock seconds per query |
 
@@ -483,20 +544,30 @@ the cost of some false ones. The UI shows confidence on every edge either way.
 
 ## Known limitations
 
-- **Composite foreign keys** are discovered one column at a time, not as a unit.
-  A two-column key appears as two separate relationships.
+- **Composite foreign keys** are discovered one column at a time by default. Set
+  `ARGUS_COMPOSITE_FKS=1` to also infer references to multi-column keys as a unit
+  (`takes(course_id, sec_id, semester, year) → section`). On Spider it recovers 21
+  more relationships but adds 16 false ones, and on BIRD it adds 3 false ones
+  (formula_1's `pitStops → lapTimes`, a real but undeclared inclusion), so it is
+  off until it can be tuned on a held-out split.
 - **Orientation** cannot always be recovered from values alone. When both columns
   are unique, naming decides; where naming is silent, the direction is a guess,
   which is why discovery is scored undirected by default.
 - **Very wide tables** (hundreds of columns) generate a large candidate space.
   The name filter keeps this tractable, but a database with no naming convention
   at all and hundreds of integer columns will be slow.
-- **Schema-RAG's primary pass is lexical (BM25 + graph), not embeddings** — that is
-  deliberate, since it keeps benchmark runs reproducible and needs no model
-  download. A FAISS-backed vector layer sits on top of it to rescue questions
-  phrased entirely in synonyms of the schema's vocabulary (see "Schema-RAG
-  retrieval" above), but it only ever adds tables the lexical pass missed.
-- **PostgreSQL introspection covers the `public` schema only.**
+- **Schema-RAG is lexical (BM25 + graph), not semantic.** The FAISS vector layer
+  on top of it uses hashed tokens, not a learned embedding, so it does not match
+  synonyms (see "Schema-RAG retrieval" above).
+- **PostgreSQL introspection covers one schema**: the connection's current
+  schema, which follows `search_path` (`public` unless the URL sets
+  `?options=-csearch_path=<schema>`).
+- **Exploration cost.** Reproducible sampling reads and sorts every distinct
+  value of a column that does not fit in the sample, where scan-order sampling
+  could stop early. On the BIRD dev databases exploration takes about 10% longer
+  (57 s → 63 s for all eleven); on a 1.8 GB PostgreSQL database with 372 tables
+  it took about 3× longer (129 s → 420 s). It runs once per database, since the
+  result is kept in memory.
 
 ---
 

@@ -53,6 +53,7 @@ from .agents.llm import LLMClient, LLMUnavailableError, build_client
 from .agents.memory import Memory
 from .agents.retriever import SchemaRetriever, hypothesis_subjects
 from .agents.schema_graph import SchemaGraph
+from .agents.sql_usage import SqlUsage, analyse_sql, missing_identifier
 from .config import Settings, get_settings
 from .db import Database
 from .models import (
@@ -638,9 +639,9 @@ class Orchestrator:
             return {"confirmed_subjects": [], "refuted_subjects": []}
 
         final = attempts[-1]
-        subjects = self._subjects_for(context, final)
 
         if final.succeeded:
+            subjects = self._subjects_for(context, final)
             self.memory.mark_confirmed(self.db.database_id, subjects)
             state["_note"] = f"confirmed {len(subjects)} hypothesis subject(s)"
             return {"confirmed_subjects": subjects, "refuted_subjects": []}
@@ -653,31 +654,84 @@ class Orchestrator:
             for marker in ("no such column", "no such table", "does not exist", "unknown column")
         )
         if implicates_schema:
+            subjects = self._refuted_subjects_for(context, final)
             self.memory.mark_refuted(self.db.database_id, subjects)
-            state["_note"] = f"refuted {len(subjects)} hypothesis subject(s)"
+            state["_note"] = (
+                f"refuted {len(subjects)} hypothesis subject(s)"
+                if subjects
+                else "the missing name is not part of any stored belief"
+            )
             return {"confirmed_subjects": [], "refuted_subjects": subjects}
 
         state["_note"] = "failure did not implicate the schema"
         return {"confirmed_subjects": [], "refuted_subjects": []}
 
-    @staticmethod
-    def _subjects_for(
-        context: RetrievedContext, attempt: GenerationAttempt
-    ) -> list[str]:
-        """Which stored beliefs did this query actually lean on?
+    def _usage(self, context: RetrievedContext, attempt: GenerationAttempt) -> tuple[SqlUsage, list]:
+        """Parse the attempt's SQL against the known schema.
 
-        Only relationships between tables the query really referenced count.
+        Returns the usage and the relationships it can be matched against:
+        the whole snapshot's, since the query may join on any known edge.
         """
-        used = {t.lower() for t in attempt.tables_used}
-        if not used:
-            used = {t.name.lower() for t in context.tables}
-        subjects = [
-            rel.key
-            for rel in context.relationships
-            if rel.child_table.lower() in used and rel.parent_table.lower() in used
-        ]
+        tables = self.snapshot.tables if self.snapshot is not None else context.tables
+        relationships = (
+            self.snapshot.relationships if self.snapshot is not None else context.relationships
+        )
+        schema = {t.name.lower(): {c.name.lower() for c in t.columns} for t in tables}
+        return analyse_sql(attempt.sql, self.db.dialect, schema), list(relationships)
+
+    @staticmethod
+    def _joined(usage: SqlUsage, rel: Any) -> bool:
+        return usage.joins(
+            (rel.child_table.lower(), rel.child_column.lower()),
+            (rel.parent_table.lower(), rel.parent_column.lower()),
+        )
+
+    def _subjects_for(
+        self, context: RetrievedContext, attempt: GenerationAttempt
+    ) -> list[str]:
+        """Which stored beliefs did this successful query actually lean on?
+
+        A relationship counts only when the SQL equates its two columns -- in
+        a JOIN ... ON, a WHERE, a USING, or an IN-subquery. Merely reading
+        both tables is not evidence for an edge the query never joined on.
+        Tables count when the SQL reads them; if the SQL cannot be parsed,
+        the tables the model reported using stand in for them.
+        """
+        usage, relationships = self._usage(context, attempt)
+        subjects = [rel.key for rel in relationships if self._joined(usage, rel)]
+        used = usage.tables if usage.parsed else {t.lower() for t in attempt.tables_used}
         subjects.extend(t.name for t in context.tables if t.name.lower() in used)
         return sorted(set(subjects))
+
+    def _refuted_subjects_for(
+        self, context: RetrievedContext, attempt: GenerationAttempt
+    ) -> list[str]:
+        """Which stored beliefs does this schema error actually implicate?
+
+        Only relationships the SQL joined on are candidates. When the error
+        names the missing column, just the joined relationships that use a
+        column of that name are refuted -- a bad column elsewhere in the
+        query says nothing about its joins. A missing table refutes that
+        table's own belief (if ARGUS holds one) and the joins through it.
+        """
+        usage, relationships = self._usage(context, attempt)
+        joined = [rel for rel in relationships if self._joined(usage, rel)]
+        column, table = missing_identifier(attempt.error)
+
+        if column is not None:
+            implicated = [
+                rel for rel in joined
+                if column in (rel.child_column.lower(), rel.parent_column.lower())
+            ]
+            return sorted({rel.key for rel in implicated})
+        if table is not None:
+            subjects = {
+                rel.key for rel in joined
+                if table in (rel.child_table.lower(), rel.parent_table.lower())
+            }
+            subjects.update(t.name for t in context.tables if t.name.lower() == table)
+            return sorted(subjects)
+        return sorted({rel.key for rel in joined})
 
     # -------------------------------------------------------------------- ask
 
@@ -755,16 +809,22 @@ class Orchestrator:
         if not final.succeeded:
             return 0.0
 
+        # The schema side is only as sure as the weakest relationship the
+        # query actually joined on; edges it did not use say nothing about it.
         schema_confidence = 1.0
-        if answer.context and answer.context.relationships:
-            used = {t.lower() for t in final.tables_used} or {
-                t.name.lower() for t in answer.context.tables
-            }
-            relevant = [
-                r.confidence
-                for r in answer.context.relationships
-                if r.child_table.lower() in used and r.parent_table.lower() in used
-            ]
+        if answer.context is not None:
+            usage, relationships = self._usage(answer.context, final)
+            if usage.parsed:
+                relevant = [r.confidence for r in relationships if self._joined(usage, r)]
+            else:
+                used = {t.lower() for t in final.tables_used} or {
+                    t.name.lower() for t in answer.context.tables
+                }
+                relevant = [
+                    r.confidence
+                    for r in answer.context.relationships
+                    if r.child_table.lower() in used and r.parent_table.lower() in used
+                ]
             if relevant:
                 schema_confidence = min(relevant)
 
