@@ -7,7 +7,10 @@ retrieval -- including the vector rescue layer -- from SQL generation.
 Usage::
 
     python bench/retrieval_suite.py --code-root <dir containing argus/> \
-        --out report.json [--variant default|none|salted]
+        --out report.json [--variant default|none|salted] [--no-evidence] [--hops N]
+
+Like ``argus bench``, the question's BIRD evidence is passed to retrieval as
+the hint unless ``--no-evidence`` is given.
 
 ``--variant`` swaps the embedding used by the vector layer:
   * ``default`` -- whatever the code under ``--code-root`` does;
@@ -47,6 +50,10 @@ def main() -> int:
     parser.add_argument("--out", required=True)
     parser.add_argument("--variant", default="default", choices=["default", "none", "salted"])
     parser.add_argument("--max-tables", type=int, default=8)
+    parser.add_argument("--no-evidence", action="store_true",
+                        help="Retrieve from the question alone, ignoring BIRD's evidence.")
+    parser.add_argument("--hops", type=int, default=None,
+                        help="Graph expansion hops (default: the retriever's default).")
     args = parser.parse_args()
 
     sys.path.insert(0, str(Path(args.code_root).resolve()))
@@ -71,6 +78,20 @@ def main() -> int:
     elif args.variant == "none":
         vector_index.VectorIndex.similarity = lambda self, tokens: {}
 
+    import inspect
+
+    params = inspect.signature(SchemaRetriever.retrieve).parameters
+    extra: dict = {}
+    if args.hops is not None:
+        extra["expansion_hops"] = args.hops
+
+    def retrieve(retriever, q):
+        kwargs = dict(extra, max_tables=args.max_tables)
+        # Older code (e.g. deprecated/) has no hint parameter.
+        if "hint" in params and not args.no_evidence:
+            kwargs["hint"] = q.get("evidence", "")
+        return retriever.retrieve(q["question"], **kwargs)
+
     questions = json.loads((BIRD / "dev_20240627" / "dev.json").read_text(encoding="utf-8"))
     by_db: dict[str, list] = {}
     for q in questions:
@@ -91,14 +112,14 @@ def main() -> int:
             gold = gold_tables(q["SQL"]) & names
             if not gold:
                 continue
-            ctx = retriever.retrieve(q["question"], max_tables=args.max_tables)
+            ctx = retrieve(retriever, q)
             chosen = {t.name.lower() for t in ctx.tables}
             # Tables only the vector layer added: retrieve again with the
             # vector similarity switched off and take the difference.
             index = retriever._vector_index
             index.similarity = lambda tokens: {}
             try:
-                lexical = retriever.retrieve(q["question"], max_tables=args.max_tables)
+                lexical = retrieve(retriever, q)
             finally:
                 del index.similarity
             rescued = chosen - {t.name.lower() for t in lexical.tables}
@@ -116,6 +137,8 @@ def main() -> int:
 
     report = {
         "variant": args.variant,
+        "evidence": "hint" in params and not args.no_evidence,
+        "hops": args.hops,
         "code_root": str(Path(args.code_root).resolve()),
         "totals": totals,
         "table_recall": round(totals["hit"] / totals["gold"], 4),

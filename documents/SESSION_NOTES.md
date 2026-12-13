@@ -296,3 +296,49 @@ emptied `ARGUS_v2` folder.
 * Added `pytest.ini` (`testpaths = tests`) so a bare `pytest` does not also
   collect the old tests in `deprecated/`.
 * Left in place: `.venv`, `.git`, `.claude`, `.pytest_cache`, `.DS_Store`.
+
+## 12. Retrieval miss analysis and fixes (2026-12-13)
+
+**Question:** would an embedding model help retrieval? Before deciding, every
+BIRD dev question whose gold tables did not all reach the prompt was examined
+(56 of 1,534). Scripts: `miss_analysis.py`, `retrieval_variants.py` (session
+scratchpad); the committed harness is `bench/retrieval_suite.py`.
+
+### Causes of the 56 misses
+
+| Cause | ≈ Questions | Example | Embedding would help? |
+|---|---|---|---|
+| Expansion stopped after one hop | 18 | "superpowers of 3-D Man": `superpower` → `hero_power`, never `superhero`; only 2 of 8 slots used | No |
+| BIRD evidence hint not used by retrieval (only by SQL generation) | ~25 (overlap) | "hometown" → `city`, "website" → `url`, "male" → `gender` | Partly, but the hint already gives the mapping |
+| Person names not indexed (high-cardinality columns) | ~10 | "Lewis Hamilton" → `drivers` | No (value lookup, not meaning) |
+| Budget full on a 13-table schema (formula_1) | ~8 | needed table ranked 9th–12th | No |
+| True synonyms / other vocabulary | ~10–14 | "dumbest" → `Intelligence`, "withdrawals" → `'VYBER'` (Czech), "creatinine phosphokinase" → `CPK` | Some |
+
+**Conclusion:** an embedding model could help at most ~1% of questions; it was
+not added.
+
+### Changes made
+* `SchemaRetriever.retrieve()` takes `hint=` (scored together with the
+  question; the context still records the original question) and defaults to
+  `expansion_hops=2`.
+* `Orchestrator` passes the question's hint (BIRD evidence) to retrieval as
+  well as to generation.
+* `bench/retrieval_suite.py` passes the evidence by default (`--no-evidence`,
+  `--hops N` to override); it still runs against `deprecated/`.
+* Tests: `TestRetrievalReach` in `tests/test_findings.py` (two-hop reach
+  through a link table, hint scoring, orchestrator passes the hint).
+  255 passed.
+
+### Measured (no LLM): questions with every gold table in the prompt
+
+| | BIRD dev | Spider dev |
+|---|---|---|
+| Old (1 hop, question only) | 1,478 / 1,534 (96.4%), 5.50 tables | 1,030 / 1,034 (99.6%), 3.57 tables |
+| 2 hops | 1,496 (97.5%), +18 / −0 | 1,034 (100%), +4 / −0, 3.98 tables |
+| 2 hops + evidence (**new default**) | **1,515 (98.8%)**, +45 / −8, 6.18 tables | n/a |
+
+The 8 BIRD questions lost with evidence: mostly formula_1, where evidence
+seeds more tables and a needed one falls past the 8-table cap; one is a BIRD
+data error (a player-weight question paired with evidence about team names).
+Vector rescue still added zero tables. These figures measure what reaches the
+LLM, not final SQL accuracy; that needs the execution benchmark.

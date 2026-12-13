@@ -319,11 +319,14 @@ that question needs:
 1. **Lexical scoring** — BM25 over each table's name, its column names, and a
    sample of its low-cardinality values. Values matter more than they look: a
    question about "Europe" only finds the `regions` table because `region_name`
-   contains that string.
+   contains that string. A hint supplied with the question (BIRD's *evidence*,
+   e.g. "hometown refers to city") is scored together with it, since it often
+   names the columns the question only paraphrases.
 2. **Graph expansion** — the top-scoring tables are seeds, and the relationship
-   graph pulls in whatever a query would have to join *through*. A question about
-   customers and products retrieves `orders` and `order_items` without ever
-   naming them.
+   graph pulls in whatever a query would have to join *through*, up to two hops
+   so a link table and the entity beyond it both arrive ("superpowers of 3-D
+   Man": `superpower` → `hero_power` → `superhero`). A question about customers
+   and products retrieves `orders` and `order_items` without ever naming them.
 3. **Vector rescue** — a FAISS index over the same per-table documents, embedded
    with a deterministic hashing scheme (a stable BLAKE2b feature hash: no model
    download, fully offline, identical on every run). It only ever adds tables the
@@ -338,6 +341,15 @@ that question needs:
 BM25 and graph expansion stay deterministic and offline, which is what keeps
 benchmark runs reproducible; the vector layer is additive on top of that, not
 a replacement for it.
+
+Retrieval is measured without any LLM (`bench/retrieval_suite.py`): the share of
+questions for which every table the gold SQL reads reaches the prompt.
+
+| | BIRD dev (1,534) | Spider dev (1,034) |
+|---|---|---|
+| One hop, question only | 96.4% | 99.6% |
+| Two hops | 97.5% | 100% |
+| Two hops + evidence hint (default) | **98.8%** | — (no evidence) |
 
 ---
 

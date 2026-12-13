@@ -714,3 +714,77 @@ class TestConfigurableScoring:
         assert not missing, missing
         assert "sk-" not in example  # never a real key
 
+
+
+# ------------------------------------------------------- retrieval (post-audit)
+
+
+def _hero_db(path: Path) -> Path:
+    """A many-to-many schema: superhero <- hero_power -> superpower."""
+    return _build(
+        path,
+        [
+            "CREATE TABLE superhero (id INTEGER PRIMARY KEY, superhero_name TEXT)",
+            "CREATE TABLE superpower (id INTEGER PRIMARY KEY, power_name TEXT)",
+            "CREATE TABLE hero_power (hero_id INTEGER REFERENCES superhero(id), "
+            "power_id INTEGER REFERENCES superpower(id))",
+            "CREATE TABLE attribute (id INTEGER PRIMARY KEY, attribute_name TEXT)",
+        ],
+        {
+            "superhero": [(i, f"Hero {i}") for i in range(1, 301)],
+            "superpower": [(i, f"Power {i}") for i in range(1, 51)],
+            "hero_power": [(1 + i % 300, 1 + i % 50) for i in range(600)],
+            "attribute": [(1, "Speed"), (2, "Strength")],
+        },
+    )
+
+
+class TestRetrievalReach:
+    def _retriever(self, tmp_path):
+        from argus.agents.retriever import SchemaRetriever
+
+        database = Database(str(_hero_db(tmp_path / "hero.sqlite")))
+        try:
+            return SchemaRetriever(Explorer(database).explore())
+        finally:
+            database.dispose()
+
+    def test_expansion_reaches_through_a_link_table(self, tmp_path):
+        # "superpowers" seeds superpower; one hop only reaches hero_power,
+        # the entity on the far side is two hops away.
+        retriever = self._retriever(tmp_path)
+        question = "Please list all the superpowers of 3-D Man."
+        one_hop = {t.name for t in retriever.retrieve(question, expansion_hops=1).tables}
+        default = {t.name for t in retriever.retrieve(question).tables}
+        assert "superhero" not in one_hop
+        assert {"superpower", "hero_power", "superhero"} <= default
+
+    def test_hint_is_scored_with_the_question(self, tmp_path):
+        retriever = self._retriever(tmp_path)
+        question = "How fast is the quickest one?"
+        hint = "fast refers to attribute_name = 'Speed'"
+        plain = retriever.retrieve(question, expansion_hops=0)
+        hinted = retriever.retrieve(question, hint=hint, expansion_hops=0)
+        # Without the hint nothing matches (the seed is only the fallback).
+        assert retriever.score_tables(question)["attribute"] == 0.0
+        assert retriever.score_tables(f"{question} {hint}")["attribute"] == 1.0
+        assert plain.question == question and hinted.seed_tables == ["attribute"]
+        assert hinted.question == question  # the hint is not part of the question
+
+    def test_orchestrator_passes_the_hint_to_retrieval(self, tmp_path):
+        settings = Settings()
+        settings.state_dir = tmp_path / "state"
+        settings.ensure_dirs()
+        path = _hero_db(tmp_path / "hero.sqlite")
+        orchestrator = Orchestrator(
+            str(path), settings=settings, llm=StubLLM("SELECT attribute_name FROM attribute")
+        )
+        try:
+            orchestrator.connect()
+            answer = orchestrator.ask(
+                "How fast is the quickest one?",
+                hint="fast refers to attribute_name = 'Speed'",
+            )
+            assert "attribute" in answer.context.seed_tables
+        finally:
+            orchestrator.close()

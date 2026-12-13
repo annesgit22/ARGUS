@@ -603,6 +603,7 @@ class Orchestrator:
             raise RuntimeError("connect() must be called before ask().")
         context = self.retriever.retrieve(
             state["question"],
+            hint=state.get("hint", ""),
             max_tables=state.get("max_tables", 8),
         )
         state["_note"] = (

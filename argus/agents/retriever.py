@@ -14,9 +14,13 @@ question actually needs, in two stages:
    singers and concerts needs the bridge table between them even though the
    question never names it.
 
-An optional embedding backend can be layered on top for semantic matching, but
-the default path is fully deterministic and works offline, which is what makes
-benchmark runs reproducible.
+3. **Vector rescue** (deterministic) -- a FAISS index of hashed token vectors
+   that may add tables the first two stages missed while there is room under
+   ``max_tables``. It is lexical, not semantic; true synonym matching would
+   need a learned embedding model.
+
+Every stage is deterministic and works offline, which is what makes benchmark
+runs reproducible.
 """
 
 from __future__ import annotations
@@ -132,8 +136,8 @@ class SchemaRetriever:
             )
 
         # The vector layer indexes the same per-table token multiset as BM25,
-        # just embedded instead of scored lexically -- it exists to catch a
-        # question phrased in synonyms of the schema's own vocabulary.
+        # just embedded (hashed) instead of scored lexically. It re-weights the
+        # same lexical overlap; it cannot match synonyms (see vector_index.py).
         self._vector_index.build({name: doc.tokens for name, doc in self._documents.items()})
 
     # --------------------------------------------------------------- scoring
@@ -178,14 +182,22 @@ class SchemaRetriever:
         self,
         question: str,
         *,
+        hint: str = "",
         max_tables: int = 8,
         seed_threshold: float = 0.25,
         min_seeds: int = 1,
-        expansion_hops: int = 1,
+        expansion_hops: int = 2,
         min_edge_confidence: float = 0.6,
     ) -> RetrievedContext:
-        """Choose the tables and relationships needed to answer ``question``."""
-        scores = self.score_tables(question)
+        """Choose the tables and relationships needed to answer ``question``.
+
+        ``hint`` is extra domain knowledge supplied with the question (e.g.
+        BIRD's evidence: "hometown refers to city"). It is scored together
+        with the question, because it often names the columns and values the
+        question only paraphrases.
+        """
+        search_text = f"{question} {hint}" if hint else question
+        scores = self.score_tables(search_text)
         ranked = sorted(scores.items(), key=lambda kv: (-kv[1], kv[0]))
 
         seeds = [name for name, score in ranked if score >= seed_threshold]
@@ -208,7 +220,9 @@ class SchemaRetriever:
             if bridge not in selected:
                 selected.append(bridge)
 
-        # Then one hop of neighbourhood expansion, best edges first.
+        # Then neighbourhood expansion, nearest and best edges first. Two
+        # hops by default: one hop reaches a link table (superpower ->
+        # hero_power) but not the entity on its far side (superhero).
         if len(selected) < max_tables and expansion_hops > 0:
             expanded = self.graph.expand(
                 selected,
@@ -225,7 +239,7 @@ class SchemaRetriever:
         # reorders or removes anything the deterministic pass already chose.
         vector_scores: dict[str, float] = {}
         if len(selected) < max_tables and self._vector_index.available:
-            vector_scores = self._vector_index.similarity(question_tokens(question))
+            vector_scores = self._vector_index.similarity(question_tokens(search_text))
             for name, sim in sorted(vector_scores.items(), key=lambda kv: -kv[1]):
                 if len(selected) >= max_tables:
                     break
