@@ -128,6 +128,16 @@ def _jaccard(a: frozenset[str], b: frozenset[str]) -> float:
     return len(a & b) / len(a | b)
 
 
+def _embedded(words: frozenset[str], names: frozenset[str]) -> bool:
+    """True when a word of at least four letters sits inside one of ``names``
+    (``hero`` in ``superhero``), or one of them inside it."""
+    return any(
+        len(min(w, n, key=len)) >= 4 and (w in n or n in w)
+        for w in words
+        for n in names
+    )
+
+
 def is_key_like(column_name: str) -> bool:
     """True when a column name looks like an identifier (``*_id``, ``code``)."""
     tokens = normalize_tokens(column_name)
@@ -209,6 +219,26 @@ def name_similarity(
     if parent_tbl_t and child_col_t == parent_tbl_t:
         return 0.85
 
+    # The same, behind an explicit "link to" prefix: BIRD's student_club
+    # attendance.link_to_event -> event.event_id.
+    if parent_tbl_t and child_col_t[:2] == ("link", "to") and child_col_t[2:] == parent_tbl_t:
+        return 0.85
+
+    # A numbered slot naming the parent table, pointing at its key: BIRD's
+    # european_football_2 Match.home_player_1 .. away_player_11 ->
+    # Player.player_api_id. The table name must sit right before the number,
+    # which leaves out the slots' coordinate columns (home_player_X1): small
+    # integers that a dense 1..n key would otherwise contain by accident.
+    if (
+        parent_tbl_t
+        and len(child_col_t) >= 2
+        and child_col_t[-1].isdigit()
+        and child_col_t[-2] == parent_tbl_t[-1]
+        and parent_tbl_set <= child_col_set
+        and is_key_like(parent_column)
+    ):
+        return 0.8
+
     # The child column ends with the parent column, e.g. billing_country_code
     # -> country.code, and shares a token with the parent table.
     if (
@@ -218,8 +248,17 @@ def name_similarity(
     ):
         return 0.8
 
-    # Same suffix but no table-name agreement: weak but non-zero.
-    if len(child_col_t) > len(parent_col_t) and child_col_t[-len(parent_col_t) :] == parent_col_t:
+    # Same suffix but no table-name agreement: weak but non-zero. A suffix
+    # made only of key words (``id``, ``code``) says nothing -- every
+    # ``*_id`` column shares it -- so ``student_id -> marks.id`` falls through
+    # to the key-to-key rule below, which asks whether the names agree at all.
+    # A word inside the table name still counts as agreement:
+    # ``hero_id -> superhero.id``.
+    if (
+        len(child_col_t) > len(parent_col_t)
+        and child_col_t[-len(parent_col_t) :] == parent_col_t
+        and ((parent_col_set - KEY_TOKENS) or _embedded(child_distinct, parent_tbl_set))
+    ):
         return 0.55
 
     # Two key-like columns. The verdict turns entirely on whether the child's

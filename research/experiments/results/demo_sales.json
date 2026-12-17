@@ -1,0 +1,438 @@
+{
+ "args": {
+  "db": [
+   "C:/Users/abrah/AppData/Local/Temp/claude/C--Users-abrah-OneDrive-Desktop-ARGUS/358eb451-715b-4d68-92cd-d70fb450e9dc/scratchpad/demo_sales.sqlite"
+  ],
+  "root": null,
+  "kind": "spider",
+  "limit_dbs": 0,
+  "only_with_gold": false,
+  "declared": false,
+  "seed": 7,
+  "out": "research/experiments/results/demo_sales.json"
+ },
+ "results": [
+  {
+   "db": "demo_sales",
+   "mutation": "noop",
+   "class": "DATA",
+   "applied": true,
+   "detail": "no change (control)",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 34,
+   "truly_invalid": 0,
+   "flagged_stale": 0,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 6,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 5,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 23,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {},
+   "gold_total": 0,
+   "t_drift_check_s": 0.0112,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0381,
+   "t_initial_explore_s": 0.0492,
+   "tables": 6,
+   "inferred_fks": 5
+  },
+  {
+   "db": "demo_sales",
+   "mutation": "rename_fk_child_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "order_items.product_id -> product_id_v2",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) added, 1 column(s) dropped.",
+   "hypotheses_total": 34,
+   "truly_invalid": 2,
+   "flagged_stale": 7,
+   "missed": 0,
+   "over_invalidated": 5,
+   "by_kind": {
+    "primary_key": {
+     "total": 6,
+     "invalid": 0,
+     "flagged": 1,
+     "missed": 0,
+     "over": 1
+    },
+    "foreign_key": {
+     "total": 5,
+     "invalid": 1,
+     "flagged": 2,
+     "missed": 0,
+     "over": 1
+    },
+    "value_domain": {
+     "total": 23,
+     "invalid": 1,
+     "flagged": 4,
+     "missed": 0,
+     "over": 3
+    }
+   },
+   "missed_examples": [],
+   "gold": {},
+   "gold_total": 0,
+   "t_drift_check_s": 0.0141,
+   "t_incremental_s": 0.1449,
+   "t_full_explore_s": 0.0416,
+   "t_initial_explore_s": 0.0457,
+   "tables": 6,
+   "inferred_fks": 5
+  },
+  {
+   "db": "demo_sales",
+   "mutation": "rename_parent_table",
+   "class": "DDL",
+   "applied": true,
+   "detail": "products -> products_v2",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 table(s) added, 1 table(s) dropped.",
+   "hypotheses_total": 34,
+   "truly_invalid": 6,
+   "flagged_stale": 6,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 6,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 5,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 23,
+     "invalid": 4,
+     "flagged": 4,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {},
+   "gold_total": 0,
+   "t_drift_check_s": 0.0145,
+   "t_incremental_s": 0.1247,
+   "t_full_explore_s": 0.0417,
+   "t_initial_explore_s": 0.0483,
+   "tables": 6,
+   "inferred_fks": 5
+  },
+  {
+   "db": "demo_sales",
+   "mutation": "drop_nonkey_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "drop customers.country",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) dropped.",
+   "hypotheses_total": 34,
+   "truly_invalid": 1,
+   "flagged_stale": 7,
+   "missed": 0,
+   "over_invalidated": 6,
+   "by_kind": {
+    "primary_key": {
+     "total": 6,
+     "invalid": 0,
+     "flagged": 1,
+     "missed": 0,
+     "over": 1
+    },
+    "foreign_key": {
+     "total": 5,
+     "invalid": 0,
+     "flagged": 1,
+     "missed": 0,
+     "over": 1
+    },
+    "value_domain": {
+     "total": 23,
+     "invalid": 1,
+     "flagged": 5,
+     "missed": 0,
+     "over": 4
+    }
+   },
+   "missed_examples": [],
+   "gold": {},
+   "gold_total": 0,
+   "t_drift_check_s": 0.0151,
+   "t_incremental_s": 0.1197,
+   "t_full_explore_s": 0.0386,
+   "t_initial_explore_s": 0.0379,
+   "tables": 6,
+   "inferred_fks": 5
+  },
+  {
+   "db": "demo_sales",
+   "mutation": "add_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "add order_items.argus_new_col",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) added.",
+   "hypotheses_total": 34,
+   "truly_invalid": 0,
+   "flagged_stale": 0,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 6,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 5,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 23,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {},
+   "gold_total": 0,
+   "t_drift_check_s": 0.0136,
+   "t_incremental_s": 0.1206,
+   "t_full_explore_s": 0.0436,
+   "t_initial_explore_s": 0.0405,
+   "tables": 6,
+   "inferred_fks": 5
+  },
+  {
+   "db": "demo_sales",
+   "mutation": "recode_category",
+   "class": "DATA",
+   "applied": true,
+   "detail": "recode orders.order_date (x -> UPPER(x)||'_V2')",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 34,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 6,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 5,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 23,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|orders.order_date"
+   ],
+   "gold": {},
+   "gold_total": 0,
+   "t_drift_check_s": 0.0127,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0369,
+   "t_initial_explore_s": 0.0398,
+   "tables": 6,
+   "inferred_fks": 5
+  },
+  {
+   "db": "demo_sales",
+   "mutation": "rescale_numeric",
+   "class": "DATA",
+   "applied": true,
+   "detail": "rescale order_items.quantity x100",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 34,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 6,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 5,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 23,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|order_items.quantity"
+   ],
+   "gold": {},
+   "gold_total": 0,
+   "t_drift_check_s": 0.0152,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0367,
+   "t_initial_explore_s": 0.0394,
+   "tables": 6,
+   "inferred_fks": 5
+  },
+  {
+   "db": "demo_sales",
+   "mutation": "orphan_children",
+   "class": "DATA",
+   "applied": true,
+   "detail": "orphan 30% of order_items.product_id",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 34,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 6,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 5,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 23,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|order_items.product_id"
+   ],
+   "gold": {},
+   "gold_total": 0,
+   "t_drift_check_s": 0.0124,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0423,
+   "t_initial_explore_s": 0.0431,
+   "tables": 6,
+   "inferred_fks": 5
+  },
+  {
+   "db": "demo_sales",
+   "mutation": "new_category_value",
+   "class": "DATA",
+   "applied": true,
+   "detail": "30% of orders.order_date -> 'ARGUS_NEW_VALUE'",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 34,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 6,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 5,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 23,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|orders.order_date"
+   ],
+   "gold": {},
+   "gold_total": 0,
+   "t_drift_check_s": 0.0107,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0479,
+   "t_initial_explore_s": 0.0437,
+   "tables": 6,
+   "inferred_fks": 5
+  }
+ ]
+}

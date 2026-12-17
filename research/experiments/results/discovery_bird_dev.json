@@ -1,0 +1,364 @@
+{
+  "benchmark": "bird",
+  "databases_evaluated": 11,
+  "databases_failed": 0,
+  "direction_sensitive": false,
+  "micro": {
+    "true_positives": 67,
+    "false_positives": 28,
+    "false_negatives": 37,
+    "precision": 0.7053,
+    "recall": 0.6442,
+    "f1": 0.6734
+  },
+  "macro": {
+    "precision": 0.7761,
+    "recall": 0.7114,
+    "f1": 0.6481
+  },
+  "total_duration_seconds": 99.31,
+  "per_database": [
+    {
+      "db_id": "california_schools",
+      "table_count": 3,
+      "truth_count": 2,
+      "found_count": 1,
+      "true_positives": 1,
+      "false_positives": 0,
+      "false_negatives": 1,
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1": 0.6667,
+      "matched": [
+        "frpm.cdscode <-> schools.cdscode"
+      ],
+      "missed": [
+        "satscores.cds <-> schools.cdscode"
+      ],
+      "spurious": [],
+      "duration_seconds": 0.828,
+      "error": null
+    },
+    {
+      "db_id": "card_games",
+      "table_count": 6,
+      "truth_count": 4,
+      "found_count": 12,
+      "true_positives": 4,
+      "false_positives": 8,
+      "false_negatives": 0,
+      "precision": 0.3333,
+      "recall": 1.0,
+      "f1": 0.5,
+      "matched": [
+        "cards.uuid <-> foreign_data.uuid",
+        "cards.uuid <-> legalities.uuid",
+        "cards.uuid <-> rulings.uuid",
+        "set_translations.setcode <-> sets.code"
+      ],
+      "missed": [],
+      "spurious": [
+        "cards.cardkingdomid <-> foreign_data.id",
+        "cards.id <-> sets.mcmid",
+        "cards.mtgarenaid <-> foreign_data.id",
+        "cards.setcode <-> sets.code",
+        "foreign_data.id <-> sets.tcgplayergroupid",
+        "sets.code <-> sets.keyrunecode",
+        "sets.code <-> sets.parentcode",
+        "sets.mcmname <-> sets.name"
+      ],
+      "duration_seconds": 24.641,
+      "error": null
+    },
+    {
+      "db_id": "codebase_community",
+      "table_count": 8,
+      "truth_count": 13,
+      "found_count": 18,
+      "true_positives": 13,
+      "false_positives": 5,
+      "false_negatives": 0,
+      "precision": 0.7222,
+      "recall": 1.0,
+      "f1": 0.8387,
+      "matched": [
+        "badges.userid <-> users.id",
+        "comments.postid <-> posts.id",
+        "comments.userid <-> users.id",
+        "posthistory.postid <-> posts.id",
+        "posthistory.userid <-> users.id",
+        "postlinks.postid <-> posts.id",
+        "postlinks.relatedpostid <-> posts.id",
+        "posts.id <-> posts.parentid",
+        "posts.id <-> tags.excerptpostid",
+        "posts.id <-> votes.postid",
+        "posts.lasteditoruserid <-> users.id",
+        "posts.owneruserid <-> users.id",
+        "users.id <-> votes.userid"
+      ],
+      "missed": [],
+      "spurious": [
+        "posthistory.id <-> posts.acceptedanswerid",
+        "posthistory.id <-> posts.posttypeid",
+        "posthistory.id <-> votes.votetypeid",
+        "posthistory.posthistorytypeid <-> posts.id",
+        "posts.id <-> tags.wikipostid"
+      ],
+      "duration_seconds": 38.984,
+      "error": null
+    },
+    {
+      "db_id": "debit_card_specializing",
+      "table_count": 5,
+      "truth_count": 1,
+      "found_count": 4,
+      "true_positives": 1,
+      "false_positives": 3,
+      "false_negatives": 0,
+      "precision": 0.25,
+      "recall": 1.0,
+      "f1": 0.4,
+      "matched": [
+        "customers.customerid <-> yearmonth.customerid"
+      ],
+      "missed": [],
+      "spurious": [
+        "customers.customerid <-> transactions_1k.customerid",
+        "gasstations.gasstationid <-> transactions_1k.gasstationid",
+        "products.productid <-> transactions_1k.productid"
+      ],
+      "duration_seconds": 1.578,
+      "error": null
+    },
+    {
+      "db_id": "european_football_2",
+      "table_count": 7,
+      "truth_count": 31,
+      "found_count": 13,
+      "true_positives": 8,
+      "false_positives": 5,
+      "false_negatives": 23,
+      "precision": 0.6154,
+      "recall": 0.2581,
+      "f1": 0.3636,
+      "matched": [
+        "country.id <-> league.country_id",
+        "country.id <-> match.country_id",
+        "league.id <-> match.league_id",
+        "match.away_team_api_id <-> team.team_api_id",
+        "match.home_team_api_id <-> team.team_api_id",
+        "player.player_api_id <-> player_attributes.player_api_id",
+        "player.player_fifa_api_id <-> player_attributes.player_fifa_api_id",
+        "team.team_api_id <-> team_attributes.team_api_id"
+      ],
+      "missed": [
+        "match.away_player_1 <-> player.player_api_id",
+        "match.away_player_10 <-> player.player_api_id",
+        "match.away_player_11 <-> player.player_api_id",
+        "match.away_player_2 <-> player.player_api_id",
+        "match.away_player_3 <-> player.player_api_id",
+        "match.away_player_4 <-> player.player_api_id",
+        "match.away_player_5 <-> player.player_api_id",
+        "match.away_player_6 <-> player.player_api_id",
+        "match.away_player_7 <-> player.player_api_id",
+        "match.away_player_8 <-> player.player_api_id",
+        "match.away_player_9 <-> player.player_api_id",
+        "match.home_player_1 <-> player.player_api_id",
+        "match.home_player_10 <-> player.player_api_id",
+        "match.home_player_11 <-> player.player_api_id",
+        "match.home_player_2 <-> player.player_api_id",
+        "match.home_player_3 <-> player.player_api_id",
+        "match.home_player_4 <-> player.player_api_id",
+        "match.home_player_5 <-> player.player_api_id",
+        "match.home_player_6 <-> player.player_api_id",
+        "match.home_player_7 <-> player.player_api_id",
+        "match.home_player_8 <-> player.player_api_id",
+        "match.home_player_9 <-> player.player_api_id",
+        "team.team_fifa_api_id <-> team_attributes.team_fifa_api_id"
+      ],
+      "spurious": [
+        "player.player_api_id <-> player_attributes.id",
+        "player.player_fifa_api_id <-> player_attributes.id",
+        "player_attributes.id <-> team.team_api_id",
+        "player_attributes.id <-> team.team_fifa_api_id",
+        "player_attributes.id <-> team_attributes.team_fifa_api_id"
+      ],
+      "duration_seconds": 25.391,
+      "error": null
+    },
+    {
+      "db_id": "financial",
+      "table_count": 8,
+      "truth_count": 8,
+      "found_count": 9,
+      "true_positives": 8,
+      "false_positives": 1,
+      "false_negatives": 0,
+      "precision": 0.8889,
+      "recall": 1.0,
+      "f1": 0.9412,
+      "matched": [
+        "account.account_id <-> disp.account_id",
+        "account.account_id <-> loan.account_id",
+        "account.account_id <-> order.account_id",
+        "account.account_id <-> trans.account_id",
+        "account.district_id <-> district.district_id",
+        "card.disp_id <-> disp.disp_id",
+        "client.client_id <-> disp.client_id",
+        "client.district_id <-> district.district_id"
+      ],
+      "missed": [],
+      "spurious": [
+        "disp.client_id <-> disp.disp_id"
+      ],
+      "duration_seconds": 4.266,
+      "error": null
+    },
+    {
+      "db_id": "formula_1",
+      "table_count": 13,
+      "truth_count": 19,
+      "found_count": 22,
+      "true_positives": 16,
+      "false_positives": 6,
+      "false_negatives": 3,
+      "precision": 0.7273,
+      "recall": 0.8421,
+      "f1": 0.7805,
+      "matched": [
+        "circuits.circuitid <-> races.circuitid",
+        "constructorresults.constructorid <-> constructors.constructorid",
+        "constructorresults.raceid <-> races.raceid",
+        "constructors.constructorid <-> constructorstandings.constructorid",
+        "constructorstandings.raceid <-> races.raceid",
+        "drivers.driverid <-> driverstandings.driverid",
+        "drivers.driverid <-> laptimes.driverid",
+        "drivers.driverid <-> pitstops.driverid",
+        "drivers.driverid <-> qualifying.driverid",
+        "drivers.driverid <-> results.driverid",
+        "driverstandings.raceid <-> races.raceid",
+        "laptimes.raceid <-> races.raceid",
+        "pitstops.raceid <-> races.raceid",
+        "qualifying.raceid <-> races.raceid",
+        "races.raceid <-> results.raceid",
+        "results.statusid <-> status.statusid"
+      ],
+      "missed": [
+        "constructors.constructorid <-> qualifying.constructorid",
+        "constructors.constructorid <-> results.constructorid",
+        "races.year <-> seasons.year"
+      ],
+      "spurious": [
+        "constructorresults.constructorresultsid <-> results.resultid",
+        "constructorstandings.constructorstandingsid <-> drivers.number",
+        "constructorstandings.constructorstandingsid <-> qualifying.constructorid",
+        "constructorstandings.constructorstandingsid <-> qualifying.number",
+        "constructorstandings.constructorstandingsid <-> results.constructorid",
+        "driverstandings.driverstandingsid <-> results.number"
+      ],
+      "duration_seconds": 2.656,
+      "error": null
+    },
+    {
+      "db_id": "student_club",
+      "table_count": 8,
+      "truth_count": 8,
+      "found_count": 1,
+      "true_positives": 1,
+      "false_positives": 0,
+      "false_negatives": 7,
+      "precision": 1.0,
+      "recall": 0.125,
+      "f1": 0.2222,
+      "matched": [
+        "member.zip <-> zip_code.zip_code"
+      ],
+      "missed": [
+        "attendance.link_to_event <-> event.event_id",
+        "attendance.link_to_member <-> member.member_id",
+        "budget.budget_id <-> expense.link_to_budget",
+        "budget.link_to_event <-> event.event_id",
+        "expense.link_to_member <-> member.member_id",
+        "income.link_to_member <-> member.member_id",
+        "major.major_id <-> member.link_to_major"
+      ],
+      "spurious": [],
+      "duration_seconds": 0.328,
+      "error": null
+    },
+    {
+      "db_id": "superhero",
+      "table_count": 10,
+      "truth_count": 11,
+      "found_count": 11,
+      "true_positives": 11,
+      "false_positives": 0,
+      "false_negatives": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "matched": [
+        "alignment.id <-> superhero.alignment_id",
+        "attribute.id <-> hero_attribute.attribute_id",
+        "colour.id <-> superhero.eye_colour_id",
+        "colour.id <-> superhero.hair_colour_id",
+        "colour.id <-> superhero.skin_colour_id",
+        "gender.id <-> superhero.gender_id",
+        "hero_attribute.hero_id <-> superhero.id",
+        "hero_power.hero_id <-> superhero.id",
+        "hero_power.power_id <-> superpower.id",
+        "publisher.id <-> superhero.publisher_id",
+        "race.id <-> superhero.race_id"
+      ],
+      "missed": [],
+      "spurious": [],
+      "duration_seconds": 0.078,
+      "error": null
+    },
+    {
+      "db_id": "thrombosis_prediction",
+      "table_count": 3,
+      "truth_count": 2,
+      "found_count": 1,
+      "true_positives": 1,
+      "false_positives": 0,
+      "false_negatives": 1,
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1": 0.6667,
+      "matched": [
+        "laboratory.id <-> patient.id"
+      ],
+      "missed": [
+        "examination.id <-> patient.id"
+      ],
+      "spurious": [],
+      "duration_seconds": 0.203,
+      "error": null
+    },
+    {
+      "db_id": "toxicology",
+      "table_count": 4,
+      "truth_count": 5,
+      "found_count": 3,
+      "true_positives": 3,
+      "false_positives": 0,
+      "false_negatives": 2,
+      "precision": 1.0,
+      "recall": 0.6,
+      "f1": 0.75,
+      "matched": [
+        "atom.atom_id <-> connected.atom_id",
+        "atom.atom_id <-> connected.atom_id2",
+        "bond.bond_id <-> connected.bond_id"
+      ],
+      "missed": [
+        "atom.molecule_id <-> molecule.molecule_id",
+        "bond.molecule_id <-> molecule.molecule_id"
+      ],
+      "spurious": [],
+      "duration_seconds": 0.36,
+      "error": null
+    }
+  ]
+}

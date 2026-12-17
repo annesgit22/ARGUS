@@ -1,0 +1,457 @@
+{
+  "benchmark": "spider",
+  "databases_evaluated": 20,
+  "databases_failed": 0,
+  "direction_sensitive": false,
+  "micro": {
+    "true_positives": 52,
+    "false_positives": 4,
+    "false_negatives": 11,
+    "precision": 0.9286,
+    "recall": 0.8254,
+    "f1": 0.8739
+  },
+  "macro": {
+    "precision": 0.9258,
+    "recall": 0.7717,
+    "f1": 0.7978
+  },
+  "total_duration_seconds": 1.62,
+  "per_database": [
+    {
+      "db_id": "battle_death",
+      "table_count": 3,
+      "truth_count": 2,
+      "found_count": 1,
+      "true_positives": 1,
+      "false_positives": 0,
+      "false_negatives": 1,
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1": 0.6667,
+      "matched": [
+        "death.caused_by_ship_id <-> ship.id"
+      ],
+      "missed": [
+        "battle.id <-> ship.lost_in_battle"
+      ],
+      "spurious": [],
+      "duration_seconds": 0.078,
+      "error": null
+    },
+    {
+      "db_id": "car_1",
+      "table_count": 6,
+      "truth_count": 5,
+      "found_count": 3,
+      "true_positives": 3,
+      "false_positives": 0,
+      "false_negatives": 2,
+      "precision": 1.0,
+      "recall": 0.6,
+      "f1": 0.75,
+      "matched": [
+        "car_makers.country <-> countries.countryid",
+        "car_names.model <-> model_list.model",
+        "continents.contid <-> countries.continent"
+      ],
+      "missed": [
+        "car_makers.id <-> model_list.maker",
+        "car_names.makeid <-> cars_data.id"
+      ],
+      "spurious": [],
+      "duration_seconds": 0.062,
+      "error": null
+    },
+    {
+      "db_id": "concert_singer",
+      "table_count": 4,
+      "truth_count": 3,
+      "found_count": 3,
+      "true_positives": 3,
+      "false_positives": 0,
+      "false_negatives": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "matched": [
+        "concert.concert_id <-> singer_in_concert.concert_id",
+        "concert.stadium_id <-> stadium.stadium_id",
+        "singer.singer_id <-> singer_in_concert.singer_id"
+      ],
+      "missed": [],
+      "spurious": [],
+      "duration_seconds": 0.032,
+      "error": null
+    },
+    {
+      "db_id": "course_teach",
+      "table_count": 3,
+      "truth_count": 2,
+      "found_count": 2,
+      "true_positives": 2,
+      "false_positives": 0,
+      "false_negatives": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "matched": [
+        "course.course_id <-> course_arrange.course_id",
+        "course_arrange.teacher_id <-> teacher.teacher_id"
+      ],
+      "missed": [],
+      "spurious": [],
+      "duration_seconds": 0.031,
+      "error": null
+    },
+    {
+      "db_id": "cre_Doc_Template_Mgt",
+      "table_count": 4,
+      "truth_count": 3,
+      "found_count": 3,
+      "true_positives": 3,
+      "false_positives": 0,
+      "false_negatives": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "matched": [
+        "documents.document_id <-> paragraphs.document_id",
+        "documents.template_id <-> templates.template_id",
+        "ref_template_types.template_type_code <-> templates.template_type_code"
+      ],
+      "missed": [],
+      "spurious": [],
+      "duration_seconds": 0.031,
+      "error": null
+    },
+    {
+      "db_id": "dog_kennels",
+      "table_count": 8,
+      "truth_count": 6,
+      "found_count": 6,
+      "true_positives": 6,
+      "false_positives": 0,
+      "false_negatives": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "matched": [
+        "breeds.breed_code <-> dogs.breed_code",
+        "dogs.dog_id <-> treatments.dog_id",
+        "dogs.owner_id <-> owners.owner_id",
+        "dogs.size_code <-> sizes.size_code",
+        "professionals.professional_id <-> treatments.professional_id",
+        "treatment_types.treatment_type_code <-> treatments.treatment_type_code"
+      ],
+      "missed": [],
+      "spurious": [],
+      "duration_seconds": 0.094,
+      "error": null
+    },
+    {
+      "db_id": "employee_hire_evaluation",
+      "table_count": 4,
+      "truth_count": 3,
+      "found_count": 3,
+      "true_positives": 3,
+      "false_positives": 0,
+      "false_negatives": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "matched": [
+        "employee.employee_id <-> evaluation.employee_id",
+        "employee.employee_id <-> hiring.employee_id",
+        "hiring.shop_id <-> shop.shop_id"
+      ],
+      "missed": [],
+      "spurious": [],
+      "duration_seconds": 0.016,
+      "error": null
+    },
+    {
+      "db_id": "flight_2",
+      "table_count": 3,
+      "truth_count": 2,
+      "found_count": 1,
+      "true_positives": 0,
+      "false_positives": 1,
+      "false_negatives": 2,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "matched": [],
+      "missed": [
+        "airports.airportcode <-> flights.destairport",
+        "airports.airportcode <-> flights.sourceairport"
+      ],
+      "spurious": [
+        "airlines.uid <-> flights.airline"
+      ],
+      "duration_seconds": 0.031,
+      "error": null
+    },
+    {
+      "db_id": "museum_visit",
+      "table_count": 3,
+      "truth_count": 2,
+      "found_count": 2,
+      "true_positives": 2,
+      "false_positives": 0,
+      "false_negatives": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "matched": [
+        "museum.museum_id <-> visit.museum_id",
+        "visit.visitor_id <-> visitor.id"
+      ],
+      "missed": [],
+      "spurious": [],
+      "duration_seconds": 0.031,
+      "error": null
+    },
+    {
+      "db_id": "network_1",
+      "table_count": 3,
+      "truth_count": 4,
+      "found_count": 4,
+      "true_positives": 4,
+      "false_positives": 0,
+      "false_negatives": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "matched": [
+        "friend.friend_id <-> highschooler.id",
+        "friend.student_id <-> highschooler.id",
+        "highschooler.id <-> likes.liked_id",
+        "highschooler.id <-> likes.student_id"
+      ],
+      "missed": [],
+      "spurious": [],
+      "duration_seconds": 0.031,
+      "error": null
+    },
+    {
+      "db_id": "orchestra",
+      "table_count": 4,
+      "truth_count": 3,
+      "found_count": 5,
+      "true_positives": 3,
+      "false_positives": 2,
+      "false_negatives": 0,
+      "precision": 0.6,
+      "recall": 1.0,
+      "f1": 0.75,
+      "matched": [
+        "conductor.conductor_id <-> orchestra.conductor_id",
+        "orchestra.orchestra_id <-> performance.orchestra_id",
+        "performance.performance_id <-> show.performance_id"
+      ],
+      "missed": [],
+      "spurious": [
+        "performance.orchestra_id <-> performance.performance_id",
+        "show.performance_id <-> show.show_id"
+      ],
+      "duration_seconds": 0.047,
+      "error": null
+    },
+    {
+      "db_id": "pets_1",
+      "table_count": 3,
+      "truth_count": 2,
+      "found_count": 1,
+      "true_positives": 1,
+      "false_positives": 0,
+      "false_negatives": 1,
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1": 0.6667,
+      "matched": [
+        "has_pet.petid <-> pets.petid"
+      ],
+      "missed": [
+        "has_pet.stuid <-> student.stuid"
+      ],
+      "spurious": [],
+      "duration_seconds": 0.016,
+      "error": null
+    },
+    {
+      "db_id": "poker_player",
+      "table_count": 2,
+      "truth_count": 1,
+      "found_count": 1,
+      "true_positives": 1,
+      "false_positives": 0,
+      "false_negatives": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "matched": [
+        "people.people_id <-> poker_player.people_id"
+      ],
+      "missed": [],
+      "spurious": [],
+      "duration_seconds": 0.015,
+      "error": null
+    },
+    {
+      "db_id": "real_estate_properties",
+      "table_count": 5,
+      "truth_count": 4,
+      "found_count": 4,
+      "true_positives": 4,
+      "false_positives": 0,
+      "false_negatives": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "matched": [
+        "other_available_features.feature_id <-> other_property_features.feature_id",
+        "other_available_features.feature_type_code <-> ref_feature_types.feature_type_code",
+        "other_property_features.property_id <-> properties.property_id",
+        "properties.property_type_code <-> ref_property_types.property_type_code"
+      ],
+      "missed": [],
+      "spurious": [],
+      "duration_seconds": 0.047,
+      "error": null
+    },
+    {
+      "db_id": "singer",
+      "table_count": 2,
+      "truth_count": 1,
+      "found_count": 1,
+      "true_positives": 1,
+      "false_positives": 0,
+      "false_negatives": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "matched": [
+        "singer.singer_id <-> song.singer_id"
+      ],
+      "missed": [],
+      "spurious": [],
+      "duration_seconds": 0.016,
+      "error": null
+    },
+    {
+      "db_id": "student_transcripts_tracking",
+      "table_count": 11,
+      "truth_count": 11,
+      "found_count": 12,
+      "true_positives": 11,
+      "false_positives": 1,
+      "false_negatives": 0,
+      "precision": 0.9167,
+      "recall": 1.0,
+      "f1": 0.9565,
+      "matched": [
+        "addresses.address_id <-> students.current_address_id",
+        "addresses.address_id <-> students.permanent_address_id",
+        "courses.course_id <-> sections.course_id",
+        "courses.course_id <-> student_enrolment_courses.course_id",
+        "degree_programs.degree_program_id <-> student_enrolment.degree_program_id",
+        "degree_programs.department_id <-> departments.department_id",
+        "semesters.semester_id <-> student_enrolment.semester_id",
+        "student_enrolment.student_enrolment_id <-> student_enrolment_courses.student_enrolment_id",
+        "student_enrolment.student_id <-> students.student_id",
+        "student_enrolment_courses.student_course_id <-> transcript_contents.student_course_id",
+        "transcript_contents.transcript_id <-> transcripts.transcript_id"
+      ],
+      "missed": [],
+      "spurious": [
+        "student_enrolment.student_enrolment_id <-> students.student_id"
+      ],
+      "duration_seconds": 0.109,
+      "error": null
+    },
+    {
+      "db_id": "tvshow",
+      "table_count": 3,
+      "truth_count": 2,
+      "found_count": 0,
+      "true_positives": 0,
+      "false_positives": 0,
+      "false_negatives": 2,
+      "precision": 1.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "matched": [],
+      "missed": [
+        "cartoon.channel <-> tv_channel.id",
+        "tv_channel.id <-> tv_series.channel"
+      ],
+      "spurious": [],
+      "duration_seconds": 0.032,
+      "error": null
+    },
+    {
+      "db_id": "voter_1",
+      "table_count": 3,
+      "truth_count": 2,
+      "found_count": 1,
+      "true_positives": 1,
+      "false_positives": 0,
+      "false_negatives": 1,
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1": 0.6667,
+      "matched": [
+        "contestants.contestant_number <-> votes.contestant_number"
+      ],
+      "missed": [
+        "area_code_state.state <-> votes.state"
+      ],
+      "spurious": [],
+      "duration_seconds": 0.015,
+      "error": null
+    },
+    {
+      "db_id": "world_1",
+      "table_count": 3,
+      "truth_count": 2,
+      "found_count": 2,
+      "true_positives": 2,
+      "false_positives": 0,
+      "false_negatives": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "matched": [
+        "city.countrycode <-> country.code",
+        "country.code <-> countrylanguage.countrycode"
+      ],
+      "missed": [],
+      "spurious": [],
+      "duration_seconds": 0.125,
+      "error": null
+    },
+    {
+      "db_id": "wta_1",
+      "table_count": 3,
+      "truth_count": 3,
+      "found_count": 1,
+      "true_positives": 1,
+      "false_positives": 0,
+      "false_negatives": 2,
+      "precision": 1.0,
+      "recall": 0.3333,
+      "f1": 0.5,
+      "matched": [
+        "players.player_id <-> rankings.player_id"
+      ],
+      "missed": [
+        "matches.loser_id <-> players.player_id",
+        "matches.winner_id <-> players.player_id"
+      ],
+      "spurious": [],
+      "duration_seconds": 0.766,
+      "error": null
+    }
+  ]
+}

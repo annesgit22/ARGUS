@@ -1,0 +1,560 @@
+@import 'tailwindcss';
+
+/* The Liquid Glass kit and this app both read the theme from `data-theme` on <html>
+   (see src/lib/theme.ts). The kit re-reads its colours whenever the attribute changes. */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-spring: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-faint: var(--ink-faint);
+  --color-surface: var(--surface);
+  --color-surface-strong: var(--surface-strong);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+}
+
+/* ------------------------------------------------------------------ tokens */
+:root {
+  /* Frutiger Aero, daytime: a clear sky over fresh grass, aqua water, glossy white. */
+  color-scheme: light;
+  --page: #dff4ff;
+  --ink: #0b2a45;
+  --ink-muted: #2f5674;
+  --ink-faint: #557794;
+  --surface: rgba(255, 255, 255, 0.55);
+  --surface-strong: rgba(255, 255, 255, 0.82);
+  --line: rgba(20, 110, 170, 0.16);
+  --line-strong: rgba(20, 110, 170, 0.3);
+  --highlight: rgba(255, 255, 255, 0.95);
+
+  --accent: #0a8fd8;
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(10, 143, 216, 0.14);
+  --good: #2b8a1e;
+  --good-soft: rgba(90, 190, 40, 0.18);
+  --warn: #9a6200;
+  --warn-soft: rgba(255, 190, 40, 0.22);
+  --bad: #c2312a;
+  --bad-soft: rgba(230, 70, 60, 0.13);
+  --info: #0a7fc4;
+  --info-soft: rgba(30, 160, 230, 0.14);
+
+  /* The sky, the grass and the bubbles the glass bends (gradients the kit's DOM snapshot sees). */
+  --sky-top: #3bb4f0;
+  --sky-mid: #a9e2ff;
+  --sky-low: #eefaff;
+  --grass: rgba(110, 200, 60, 0.75);
+  --grass-deep: rgba(40, 150, 50, 0.6);
+  --aura-1: rgba(255, 255, 255, 0.95);
+  --aura-2: rgba(120, 230, 255, 0.55);
+  --aura-3: rgba(160, 240, 120, 0.5);
+  --aura-4: rgba(255, 255, 255, 0.7);
+}
+
+/* The demo leans green-aqua (Aero's "nature" side), so the two products stay recognisable. */
+:root[data-app='demo'] {
+  --accent: #23a35a;
+  --accent-soft: rgba(35, 163, 90, 0.15);
+  --sky-top: #2fc4d8;
+  --sky-mid: #a6efe6;
+  --aura-2: rgba(150, 255, 210, 0.5);
+}
+
+:root[data-theme='dark'] {
+  /* Frutiger Aero, night: deep ocean blue, aurora teal and green, glowing bubbles. */
+  color-scheme: dark;
+  --page: #021a33;
+  --ink: #e8f6ff;
+  --ink-muted: #a9cbe4;
+  --ink-faint: #7ea6c4;
+  --surface: rgba(6, 40, 74, 0.55);
+  --surface-strong: rgba(8, 46, 84, 0.86);
+  --line: rgba(120, 210, 255, 0.14);
+  --line-strong: rgba(120, 210, 255, 0.28);
+  --highlight: rgba(170, 230, 255, 0.16);
+
+  --accent: #33c3ff;
+  --accent-ink: #022036;
+  --accent-soft: rgba(51, 195, 255, 0.18);
+  --good: #8be05a;
+  --good-soft: rgba(139, 224, 90, 0.15);
+  --warn: #ffd257;
+  --warn-soft: rgba(255, 210, 87, 0.14);
+  --bad: #ff7d72;
+  --bad-soft: rgba(255, 125, 114, 0.14);
+  --info: #6fd2ff;
+  --info-soft: rgba(111, 210, 255, 0.15);
+
+  --sky-top: #01142a;
+  --sky-mid: #053766;
+  --sky-low: #0a5a8c;
+  --grass: rgba(30, 170, 120, 0.42);
+  --grass-deep: rgba(20, 120, 90, 0.4);
+  --aura-1: rgba(120, 220, 255, 0.35);
+  --aura-2: rgba(40, 200, 220, 0.32);
+  --aura-3: rgba(110, 230, 120, 0.25);
+  --aura-4: rgba(170, 230, 255, 0.22);
+}
+
+:root[data-theme='dark'][data-app='demo'] {
+  --accent: #4fe08a;
+  --accent-ink: #032412;
+  --accent-soft: rgba(79, 224, 138, 0.16);
+  --sky-mid: #04434f;
+  --sky-low: #0b6b6a;
+}
+
+/* -------------------------------------------------------------------- base */
+html {
+  background-color: var(--page);
+}
+
+html,
+body {
+  color: var(--ink);
+  /* The kit's glass canvases reach a little past their hosts; never let them scroll the page sideways. */
+  overflow-x: clip;
+}
+
+body {
+  margin: 0;
+  background: transparent;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--accent-soft);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The Aero backdrop: sky, sun glare, glossy bubbles and a hill of grass. The glass needs it to bend. */
+.aura {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--page);
+  background-image:
+    /* bubbles: a bright rim on one side, clear in the middle */
+    radial-gradient(circle at 18% 30%, var(--aura-1) 0 0.35rem, transparent 0.4rem),
+    radial-gradient(circle at 19.2% 31.5%, transparent 0 2.6rem, var(--aura-4) 2.75rem, transparent 3rem),
+    radial-gradient(circle at 84% 22%, var(--aura-1) 0 0.5rem, transparent 0.55rem),
+    radial-gradient(circle at 85.5% 24%, transparent 0 4.2rem, var(--aura-4) 4.4rem, transparent 4.7rem),
+    radial-gradient(circle at 70% 58%, transparent 0 1.6rem, var(--aura-4) 1.7rem, transparent 1.9rem),
+    radial-gradient(circle at 34% 64%, transparent 0 1.1rem, var(--aura-4) 1.2rem, transparent 1.35rem),
+    /* sun glare and aqua light */
+    radial-gradient(38rem 26rem at 12% -4%, var(--aura-1), transparent 70%),
+    radial-gradient(34rem 28rem at 96% 30%, var(--aura-2), transparent 70%),
+    /* the grass hill */
+    radial-gradient(120% 34% at 30% 108%, var(--grass) 0 55%, transparent 56%),
+    radial-gradient(90% 30% at 92% 112%, var(--grass-deep) 0 55%, transparent 56%),
+    radial-gradient(60rem 22rem at 60% 100%, var(--aura-3), transparent 70%),
+    /* the sky */
+    linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 42%, var(--sky-low) 78%);
+}
+
+/* A plain panel with Aero's gloss: a white sheen over its top half and a bright upper edge. */
+.panel {
+  background-color: var(--surface);
+  background-image: linear-gradient(180deg, var(--highlight) 0%, transparent 46%);
+  border: 1px solid var(--line);
+  border-radius: 1.5rem;
+  box-shadow:
+    inset 0 1px 0 var(--highlight),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.12),
+    0 1px 2px rgba(5, 60, 110, 0.06),
+    0 14px 34px -18px rgba(5, 60, 110, 0.4);
+}
+
+.scroll-fade {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+/* Data tables share one look everywhere. */
+.data-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13px;
+}
+.data-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  text-align: left;
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  padding: 9px 12px;
+  background: var(--surface-strong);
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.data-table td {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+.data-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.data-table tbody tr {
+  transition: background-color 160ms var(--ease-out);
+}
+.data-table tbody tr:hover {
+  background: var(--accent-soft);
+}
+.data-table tr[data-clickable] {
+  cursor: pointer;
+}
+
+/* Native <details>, restyled. */
+details.disclosure > summary {
+  list-style: none;
+  cursor: pointer;
+}
+details.disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+details.disclosure > summary .chev {
+  transition: transform 220ms var(--ease-out);
+}
+details.disclosure[open] > summary .chev {
+  transform: rotate(90deg);
+}
+
+/* Views fade in when they are shown. */
+@keyframes view-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.view-in {
+  animation: view-in 320ms var(--ease-out) both;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.spinner {
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes pulse-dot {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+.pulse-dot {
+  animation: pulse-dot 1.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .view-in,
+  .spinner,
+  .pulse-dot {
+    animation: none;
+  }
+}
+
+/* Graph text follows the theme. */
+.graph-svg text {
+  font-family: var(--font-mono);
+}
+
+/* ======================================================================
+   Frutiger Aero glossy glass buttons (src/ui/AeroButton.tsx)
+   A Vista/7-style "bubble": saturated body with a hard gloss line at the
+   middle, a bright specular cap (::before), an internal glow rising from
+   the bottom, a thick double rim and a soft shadow beneath.
+   ====================================================================== */
+.aero-btn {
+  /* primary: sky blue → cyan */
+  --c1: #8fe3ff;
+  --c2: #2bb0f0;
+  --c3: #0778c9;
+  --c4: #1fb7f2;
+  --glow: rgba(140, 245, 255, 0.95);
+  --rim: #075a99;
+  --rim-light: rgba(255, 255, 255, 0.55);
+  --text: #ffffff;
+  --text-shadow: 0 1px 1px rgba(0, 40, 90, 0.55);
+  --drop: rgba(5, 80, 150, 0.45);
+
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: var(--h, 2.5rem);
+  padding: 0 calc(var(--h, 2.5rem) * 0.48);
+  border-radius: 999px;
+  border: 1px solid var(--rim);
+  color: var(--text);
+  font-weight: 650;
+  font-size: var(--fs, 14px);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  text-shadow: var(--text-shadow);
+  cursor: pointer;
+  user-select: none;
+  overflow: hidden;
+  background-image:
+    radial-gradient(130% 70% at 50% 115%, var(--glow) 0%, transparent 62%),
+    linear-gradient(180deg, var(--c1) 0%, var(--c2) 49%, var(--c3) 50.5%, var(--c4) 100%);
+  box-shadow:
+    inset 0 0 0 1px var(--rim-light),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -3px 8px -2px rgba(255, 255, 255, 0.45),
+    0 1px 0 rgba(255, 255, 255, 0.6),
+    0 3px 6px -1px var(--drop),
+    0 10px 18px -10px var(--drop);
+  transition:
+    transform 160ms var(--ease-out),
+    filter 160ms var(--ease-out),
+    box-shadow 160ms var(--ease-out);
+}
+
+/* the specular cap: a bright, curved reflection over the upper half */
+.aero-btn::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: 7%;
+  right: 7%;
+  top: 1px;
+  height: 52%;
+  border-radius: 999px 999px 60% 60% / 999px 999px 40% 40%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.28) 100%);
+  opacity: 0.85;
+  pointer-events: none;
+  transition: opacity 160ms var(--ease-out);
+}
+
+/* a small sparkle of light caught in the bottom of the glass */
+.aero-btn::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  bottom: 2px;
+  width: 46%;
+  height: 26%;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.55), transparent);
+  pointer-events: none;
+}
+
+.aero-btn > * {
+  position: relative;
+}
+.aero-btn svg {
+  width: 1.1em;
+  height: 1.1em;
+  filter: drop-shadow(var(--text-shadow));
+}
+
+.aero-btn:hover:not(:disabled) {
+  filter: brightness(1.08) saturate(1.12);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 0 0 1px var(--rim-light),
+    inset 0 1px 0 #fff,
+    inset 0 -4px 10px -2px rgba(255, 255, 255, 0.6),
+    0 1px 0 rgba(255, 255, 255, 0.6),
+    0 5px 10px -2px var(--drop),
+    0 14px 24px -12px var(--drop);
+}
+.aero-btn:hover:not(:disabled)::before {
+  opacity: 1;
+}
+
+.aero-btn:active:not(:disabled),
+.aero-btn[data-pressed='true'] {
+  transform: translateY(1px);
+  filter: brightness(0.96) saturate(1.05);
+  box-shadow:
+    inset 0 0 0 1px var(--rim-light),
+    inset 0 2px 6px rgba(0, 30, 70, 0.35),
+    inset 0 -2px 6px -2px rgba(255, 255, 255, 0.35),
+    0 1px 2px -1px var(--drop);
+}
+.aero-btn:active:not(:disabled)::before {
+  opacity: 0.6;
+}
+
+.aero-btn:focus-visible {
+  outline: 3px solid rgba(90, 210, 255, 0.95);
+  outline-offset: 2px;
+}
+
+.aero-btn:disabled,
+.aero-btn[aria-disabled='true'] {
+  cursor: not-allowed;
+  filter: grayscale(0.55) brightness(0.97);
+  opacity: 0.58;
+  transform: none;
+}
+.aero-btn[aria-busy='true'] {
+  cursor: progress;
+  opacity: 0.9;
+}
+
+/* emerald: positive and secondary-positive actions */
+.aero-btn[data-variant='success'] {
+  --c1: #a6f5c4;
+  --c2: #37c977;
+  --c3: #0b9447;
+  --c4: #34d482;
+  --glow: rgba(180, 255, 205, 0.95);
+  --rim: #0a6a35;
+  --text-shadow: 0 1px 1px rgba(0, 60, 25, 0.55);
+  --drop: rgba(10, 110, 50, 0.42);
+}
+
+/* clear glass: secondary actions — quieter, the colour of the sky behind it */
+.aero-btn[data-variant='secondary'] {
+  --c1: rgba(255, 255, 255, 0.95);
+  --c2: rgba(232, 247, 255, 0.82);
+  --c3: rgba(190, 230, 252, 0.72);
+  --c4: rgba(222, 245, 255, 0.88);
+  --glow: rgba(160, 235, 255, 0.85);
+  --rim: rgba(30, 120, 180, 0.45);
+  --rim-light: rgba(255, 255, 255, 0.8);
+  --text: #0b3d63;
+  --text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85);
+  --drop: rgba(20, 90, 150, 0.28);
+}
+[data-theme='dark'] .aero-btn[data-variant='secondary'] {
+  --c1: rgba(120, 200, 255, 0.45);
+  --c2: rgba(40, 120, 190, 0.45);
+  --c3: rgba(10, 60, 120, 0.6);
+  --c4: rgba(30, 110, 180, 0.6);
+  --glow: rgba(90, 210, 255, 0.55);
+  --rim: rgba(120, 210, 255, 0.45);
+  --rim-light: rgba(170, 230, 255, 0.28);
+  --text: #eaf7ff;
+  --text-shadow: 0 1px 1px rgba(0, 20, 50, 0.7);
+  --drop: rgba(0, 10, 30, 0.6);
+}
+[data-theme='dark'] .aero-btn {
+  --drop: rgba(0, 10, 30, 0.65);
+}
+
+/* sizes and shapes */
+.aero-btn[data-size='sm'] {
+  --h: 2rem;
+  --fs: 12.5px;
+}
+.aero-btn[data-size='lg'] {
+  --h: 3rem;
+  --fs: 15px;
+}
+.aero-btn[data-icon-only='true'] {
+  width: var(--h, 2.5rem);
+  padding: 0;
+}
+.aero-btn[data-icon-only='true']::before {
+  left: 14%;
+  right: 14%;
+}
+
+/* a row of buttons sharing one rim (the graph's zoom controls) */
+.aero-group {
+  display: inline-flex;
+  flex-direction: column;
+  border-radius: 999px;
+  box-shadow: 0 6px 16px -8px rgba(5, 80, 150, 0.5);
+}
+.aero-group > .aero-btn {
+  box-shadow:
+    inset 0 0 0 1px var(--rim-light),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+.aero-group > .aero-btn:not(:first-child) {
+  margin-top: -1px;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+.aero-group > .aero-btn:not(:last-child) {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+/* the selected tab and list item wear the same glass */
+.aero-pill {
+  background-image:
+    radial-gradient(130% 70% at 50% 115%, rgba(140, 245, 255, 0.95) 0%, transparent 62%),
+    linear-gradient(180deg, #a6e9ff 0%, #39b8f2 49%, #0a7ccc 50.5%, #29bdf4 100%) !important;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.55),
+    inset 0 1px 0 #fff,
+    0 2px 6px -1px rgba(5, 80, 150, 0.45);
+  border: 1px solid #075a99;
+  color: #fff;
+  text-shadow: 0 1px 1px rgba(0, 40, 90, 0.55);
+}
+:root[data-app='demo'] .aero-pill {
+  background-image:
+    radial-gradient(130% 70% at 50% 115%, rgba(180, 255, 205, 0.95) 0%, transparent 62%),
+    linear-gradient(180deg, #b4f7cf 0%, #3fcd7e 49%, #0b9447 50.5%, #3ad887 100%) !important;
+  border-color: #0a6a35;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aero-btn {
+    transition: none;
+  }
+  .aero-btn:hover:not(:disabled),
+  .aero-btn:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* The selected tab sits on the glossy .aero-pill: its label and icon go white to read on it. */
+[role='radiogroup'] [role='radio'][aria-checked='true'] {
+  color: #fff !important;
+  text-shadow: 0 1px 1px rgba(0, 40, 90, 0.55);
+}

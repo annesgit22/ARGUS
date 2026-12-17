@@ -1,0 +1,9 @@
+{
+ "queries_parsed": 1034,
+ "queries_failed_to_parse": 0,
+ "column_changes_simulated": 334,
+ "mean_frac_cache_hit_column_level": 0.1643,
+ "mean_frac_cache_hit_table_level": 0.4423,
+ "mean_over_invalidation_factor": 5.44,
+ "median_over_invalidation_factor": 2.902
+}

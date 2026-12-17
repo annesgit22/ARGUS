@@ -408,6 +408,19 @@ class TestSqlUsage:
              {frozenset({("customers", "customer_id"), ("orders", "customer_id")})}),
             ("SELECT name FROM customers WHERE customer_id = 3", set()),
             ("SELECT c.name, o.total FROM customers c, orders o", set()),
+            # Columns passed through a CTE or derived table are traced back.
+            ("WITH x AS (SELECT customer_id FROM orders) "
+             "SELECT c.name FROM x JOIN customers c ON x.customer_id = c.customer_id",
+             {frozenset({("customers", "customer_id"), ("orders", "customer_id")})}),
+            ("SELECT c.name FROM (SELECT o.customer_id AS cid FROM orders o) s "
+             "JOIN customers c ON s.cid = c.customer_id",
+             {frozenset({("customers", "customer_id"), ("orders", "customer_id")})}),
+            ("WITH a AS (SELECT customer_id FROM orders), b AS (SELECT customer_id FROM a) "
+             "SELECT c.name FROM b JOIN customers c ON b.customer_id = c.customer_id",
+             {frozenset({("customers", "customer_id"), ("orders", "customer_id")})}),
+            # A computed column is not a pass-through.
+            ("WITH x AS (SELECT COUNT(order_id) AS n FROM orders) "
+             "SELECT c.name FROM x JOIN customers c ON x.n = c.customer_id", set()),
         ],
     )
     def test_join_pairs(self, sql, expected):

@@ -1,0 +1,8385 @@
+{
+ "args": {
+  "db": [],
+  "root": "data/spider/spider_data",
+  "kind": "spider",
+  "limit_dbs": 0,
+  "only_with_gold": true,
+  "declared": false,
+  "seed": 7,
+  "out": "research/experiments/results/drift_spider_dev.json"
+ },
+ "results": [
+  {
+   "db": "battle_death",
+   "mutation": "noop",
+   "class": "DATA",
+   "applied": true,
+   "detail": "no change (control)",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 22,
+   "truly_invalid": 0,
+   "flagged_stale": 0,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 18,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 16
+   },
+   "gold_total": 16,
+   "t_drift_check_s": 0.0063,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0214,
+   "t_initial_explore_s": 0.0973,
+   "tables": 3,
+   "inferred_fks": 1
+  },
+  {
+   "db": "battle_death",
+   "mutation": "rename_fk_child_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "death.caused_by_ship_id -> caused_by_ship_id_v2",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) added, 1 column(s) dropped.",
+   "hypotheses_total": 22,
+   "truly_invalid": 2,
+   "flagged_stale": 7,
+   "missed": 0,
+   "over_invalidated": 5,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 1,
+     "missed": 0,
+     "over": 1
+    },
+    "value_domain": {
+     "total": 18,
+     "invalid": 1,
+     "flagged": 5,
+     "missed": 0,
+     "over": 4
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 13,
+    "error_after": 3
+   },
+   "gold_total": 16,
+   "t_drift_check_s": 0.0094,
+   "t_incremental_s": 0.0515,
+   "t_full_explore_s": 0.0237,
+   "t_initial_explore_s": 0.021,
+   "tables": 3,
+   "inferred_fks": 1
+  },
+  {
+   "db": "battle_death",
+   "mutation": "rename_parent_table",
+   "class": "DDL",
+   "applied": true,
+   "detail": "ship -> ship_v2",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 table(s) added, 1 table(s) dropped.",
+   "hypotheses_total": 22,
+   "truly_invalid": 9,
+   "flagged_stale": 9,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 18,
+     "invalid": 7,
+     "flagged": 7,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "error_after": 9,
+    "same_result": 7
+   },
+   "gold_total": 16,
+   "t_drift_check_s": 0.0086,
+   "t_incremental_s": 0.0818,
+   "t_full_explore_s": 0.0222,
+   "t_initial_explore_s": 0.0255,
+   "tables": 3,
+   "inferred_fks": 1
+  },
+  {
+   "db": "battle_death",
+   "mutation": "drop_nonkey_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "drop death.injured",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) dropped.",
+   "hypotheses_total": 22,
+   "truly_invalid": 1,
+   "flagged_stale": 7,
+   "missed": 0,
+   "over_invalidated": 6,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 1,
+     "missed": 0,
+     "over": 1
+    },
+    "value_domain": {
+     "total": 18,
+     "invalid": 1,
+     "flagged": 5,
+     "missed": 0,
+     "over": 4
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 0,
+     "flagged": 1,
+     "missed": 0,
+     "over": 1
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 14,
+    "error_after": 2
+   },
+   "gold_total": 16,
+   "t_drift_check_s": 0.0081,
+   "t_incremental_s": 0.0459,
+   "t_full_explore_s": 0.0208,
+   "t_initial_explore_s": 0.0195,
+   "tables": 3,
+   "inferred_fks": 1
+  },
+  {
+   "db": "battle_death",
+   "mutation": "add_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "add death.argus_new_col",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) added.",
+   "hypotheses_total": 22,
+   "truly_invalid": 0,
+   "flagged_stale": 0,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 18,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 16
+   },
+   "gold_total": 16,
+   "t_drift_check_s": 0.007,
+   "t_incremental_s": 0.048,
+   "t_full_explore_s": 0.0263,
+   "t_initial_explore_s": 0.0232,
+   "tables": 3,
+   "inferred_fks": 1
+  },
+  {
+   "db": "battle_death",
+   "mutation": "recode_category",
+   "class": "DATA",
+   "applied": true,
+   "detail": "recode death.killed (x -> UPPER(x)||'_V2')",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 22,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 18,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|death.killed"
+   ],
+   "gold": {
+    "same_result": 14,
+    "changed_result": 2
+   },
+   "gold_total": 16,
+   "t_drift_check_s": 0.0064,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0191,
+   "t_initial_explore_s": 0.0204,
+   "tables": 3,
+   "inferred_fks": 1
+  },
+  {
+   "db": "battle_death",
+   "mutation": "rescale_numeric",
+   "class": "DATA",
+   "applied": true,
+   "detail": "rescale ship.lost_in_battle x100",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 22,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 18,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|ship.lost_in_battle"
+   ],
+   "gold": {
+    "same_result": 11,
+    "changed_result": 5
+   },
+   "gold_total": 16,
+   "t_drift_check_s": 0.0069,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.021,
+   "t_initial_explore_s": 0.0231,
+   "tables": 3,
+   "inferred_fks": 1
+  },
+  {
+   "db": "battle_death",
+   "mutation": "orphan_children",
+   "class": "DATA",
+   "applied": true,
+   "detail": "orphan 30% of death.caused_by_ship_id",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 22,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 18,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|death.caused_by_ship_id"
+   ],
+   "gold": {
+    "same_result": 14,
+    "changed_result": 2
+   },
+   "gold_total": 16,
+   "t_drift_check_s": 0.007,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.02,
+   "t_initial_explore_s": 0.0204,
+   "tables": 3,
+   "inferred_fks": 1
+  },
+  {
+   "db": "battle_death",
+   "mutation": "new_category_value",
+   "class": "DATA",
+   "applied": true,
+   "detail": "30% of death.killed -> 'ARGUS_NEW_VALUE'",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 22,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 18,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|death.killed"
+   ],
+   "gold": {
+    "same_result": 14,
+    "changed_result": 2
+   },
+   "gold_total": 16,
+   "t_drift_check_s": 0.0084,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.027,
+   "t_initial_explore_s": 0.0246,
+   "tables": 3,
+   "inferred_fks": 1
+  },
+  {
+   "db": "car_1",
+   "mutation": "noop",
+   "class": "DATA",
+   "applied": true,
+   "detail": "no change (control)",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 21,
+   "truly_invalid": 0,
+   "flagged_stale": 0,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 6,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 12,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 92
+   },
+   "gold_total": 92,
+   "t_drift_check_s": 0.0101,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0425,
+   "t_initial_explore_s": 0.0486,
+   "tables": 6,
+   "inferred_fks": 3
+  },
+  {
+   "db": "car_1",
+   "mutation": "rename_fk_child_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "car_names.Model -> Model_v2",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) added, 1 column(s) dropped.",
+   "hypotheses_total": 21,
+   "truly_invalid": 1,
+   "flagged_stale": 2,
+   "missed": 0,
+   "over_invalidated": 1,
+   "by_kind": {
+    "primary_key": {
+     "total": 6,
+     "invalid": 0,
+     "flagged": 1,
+     "missed": 0,
+     "over": 1
+    },
+    "value_domain": {
+     "total": 12,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 3,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 68,
+    "error_after": 24
+   },
+   "gold_total": 92,
+   "t_drift_check_s": 0.0142,
+   "t_incremental_s": 0.096,
+   "t_full_explore_s": 0.0449,
+   "t_initial_explore_s": 0.0515,
+   "tables": 6,
+   "inferred_fks": 3
+  },
+  {
+   "db": "car_1",
+   "mutation": "rename_parent_table",
+   "class": "DDL",
+   "applied": true,
+   "detail": "model_list -> model_list_v2",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 table(s) added, 1 table(s) dropped.",
+   "hypotheses_total": 21,
+   "truly_invalid": 3,
+   "flagged_stale": 3,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 6,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 12,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 3,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 68,
+    "error_after": 24
+   },
+   "gold_total": 92,
+   "t_drift_check_s": 0.0117,
+   "t_incremental_s": 0.0553,
+   "t_full_explore_s": 0.0446,
+   "t_initial_explore_s": 0.0464,
+   "tables": 6,
+   "inferred_fks": 3
+  },
+  {
+   "db": "car_1",
+   "mutation": "drop_nonkey_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "drop car_names.Make",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) dropped.",
+   "hypotheses_total": 21,
+   "truly_invalid": 0,
+   "flagged_stale": 2,
+   "missed": 0,
+   "over_invalidated": 2,
+   "by_kind": {
+    "primary_key": {
+     "total": 6,
+     "invalid": 0,
+     "flagged": 1,
+     "missed": 0,
+     "over": 1
+    },
+    "value_domain": {
+     "total": 12,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 1,
+     "missed": 0,
+     "over": 1
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 84,
+    "error_after": 8
+   },
+   "gold_total": 92,
+   "t_drift_check_s": 0.0141,
+   "t_incremental_s": 0.0681,
+   "t_full_explore_s": 0.0636,
+   "t_initial_explore_s": 0.0477,
+   "tables": 6,
+   "inferred_fks": 3
+  },
+  {
+   "db": "car_1",
+   "mutation": "add_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "add car_names.argus_new_col",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) added.",
+   "hypotheses_total": 21,
+   "truly_invalid": 0,
+   "flagged_stale": 0,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 6,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 12,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 92
+   },
+   "gold_total": 92,
+   "t_drift_check_s": 0.011,
+   "t_incremental_s": 0.0577,
+   "t_full_explore_s": 0.0429,
+   "t_initial_explore_s": 0.0366,
+   "tables": 6,
+   "inferred_fks": 3
+  },
+  {
+   "db": "car_1",
+   "mutation": "recode_category",
+   "class": "DATA",
+   "applied": true,
+   "detail": "recode cars_data.Year (x -> UPPER(x)||'_V2')",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 21,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 6,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 12,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|cars_data.Year"
+   ],
+   "gold": {
+    "same_result": 76,
+    "changed_result": 16
+   },
+   "gold_total": 92,
+   "t_drift_check_s": 0.0109,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0366,
+   "t_initial_explore_s": 0.0417,
+   "tables": 6,
+   "inferred_fks": 3
+  },
+  {
+   "db": "car_1",
+   "mutation": "rescale_numeric",
+   "class": "DATA",
+   "applied": true,
+   "detail": "rescale cars_data.Edispl x100",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 21,
+   "truly_invalid": 0,
+   "flagged_stale": 0,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 6,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 12,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 90,
+    "changed_result": 2
+   },
+   "gold_total": 92,
+   "t_drift_check_s": 0.0099,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0494,
+   "t_initial_explore_s": 0.0383,
+   "tables": 6,
+   "inferred_fks": 3
+  },
+  {
+   "db": "car_1",
+   "mutation": "orphan_children",
+   "class": "DATA",
+   "applied": true,
+   "detail": "orphan 30% of car_names.Model",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 21,
+   "truly_invalid": 0,
+   "flagged_stale": 0,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 6,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 12,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 74,
+    "changed_result": 18
+   },
+   "gold_total": 92,
+   "t_drift_check_s": 0.0175,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0443,
+   "t_initial_explore_s": 0.0417,
+   "tables": 6,
+   "inferred_fks": 3
+  },
+  {
+   "db": "car_1",
+   "mutation": "new_category_value",
+   "class": "DATA",
+   "applied": true,
+   "detail": "30% of cars_data.Year -> 'ARGUS_NEW_VALUE'",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 21,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 6,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 12,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|cars_data.Year"
+   ],
+   "gold": {
+    "same_result": 78,
+    "changed_result": 14
+   },
+   "gold_total": 92,
+   "t_drift_check_s": 0.0158,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0432,
+   "t_initial_explore_s": 0.0587,
+   "tables": 6,
+   "inferred_fks": 3
+  },
+  {
+   "db": "concert_singer",
+   "mutation": "noop",
+   "class": "DATA",
+   "applied": true,
+   "detail": "no change (control)",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 28,
+   "truly_invalid": 0,
+   "flagged_stale": 0,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 4,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 21,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 45
+   },
+   "gold_total": 45,
+   "t_drift_check_s": 0.008,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0425,
+   "t_initial_explore_s": 0.0395,
+   "tables": 4,
+   "inferred_fks": 3
+  },
+  {
+   "db": "concert_singer",
+   "mutation": "rename_fk_child_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "concert.Stadium_ID -> Stadium_ID_v2",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) added, 1 column(s) dropped.",
+   "hypotheses_total": 28,
+   "truly_invalid": 2,
+   "flagged_stale": 8,
+   "missed": 0,
+   "over_invalidated": 6,
+   "by_kind": {
+    "primary_key": {
+     "total": 4,
+     "invalid": 0,
+     "flagged": 1,
+     "missed": 0,
+     "over": 1
+    },
+    "value_domain": {
+     "total": 21,
+     "invalid": 1,
+     "flagged": 5,
+     "missed": 0,
+     "over": 4
+    },
+    "foreign_key": {
+     "total": 3,
+     "invalid": 1,
+     "flagged": 2,
+     "missed": 0,
+     "over": 1
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 33,
+    "error_after": 10,
+    "changed_result": 2
+   },
+   "gold_total": 45,
+   "t_drift_check_s": 0.0109,
+   "t_incremental_s": 0.0681,
+   "t_full_explore_s": 0.0317,
+   "t_initial_explore_s": 0.0679,
+   "tables": 4,
+   "inferred_fks": 3
+  },
+  {
+   "db": "concert_singer",
+   "mutation": "rename_parent_table",
+   "class": "DDL",
+   "applied": true,
+   "detail": "stadium -> stadium_v2",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 table(s) added, 1 table(s) dropped.",
+   "hypotheses_total": 28,
+   "truly_invalid": 9,
+   "flagged_stale": 9,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 4,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 21,
+     "invalid": 7,
+     "flagged": 7,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 3,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 27,
+    "error_after": 18
+   },
+   "gold_total": 45,
+   "t_drift_check_s": 0.0118,
+   "t_incremental_s": 0.0626,
+   "t_full_explore_s": 0.0372,
+   "t_initial_explore_s": 0.0393,
+   "tables": 4,
+   "inferred_fks": 3
+  },
+  {
+   "db": "concert_singer",
+   "mutation": "drop_nonkey_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "drop stadium.Location",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) dropped.",
+   "hypotheses_total": 28,
+   "truly_invalid": 1,
+   "flagged_stale": 9,
+   "missed": 0,
+   "over_invalidated": 8,
+   "by_kind": {
+    "primary_key": {
+     "total": 4,
+     "invalid": 0,
+     "flagged": 1,
+     "missed": 0,
+     "over": 1
+    },
+    "value_domain": {
+     "total": 21,
+     "invalid": 1,
+     "flagged": 7,
+     "missed": 0,
+     "over": 6
+    },
+    "foreign_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 1,
+     "missed": 0,
+     "over": 1
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 41,
+    "error_after": 4
+   },
+   "gold_total": 45,
+   "t_drift_check_s": 0.0245,
+   "t_incremental_s": 0.4745,
+   "t_full_explore_s": 0.0426,
+   "t_initial_explore_s": 0.042,
+   "tables": 4,
+   "inferred_fks": 3
+  },
+  {
+   "db": "concert_singer",
+   "mutation": "add_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "add concert.argus_new_col",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) added.",
+   "hypotheses_total": 28,
+   "truly_invalid": 0,
+   "flagged_stale": 0,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 4,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 21,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 45
+   },
+   "gold_total": 45,
+   "t_drift_check_s": 0.0118,
+   "t_incremental_s": 0.3477,
+   "t_full_explore_s": 0.0356,
+   "t_initial_explore_s": 0.0363,
+   "tables": 4,
+   "inferred_fks": 3
+  },
+  {
+   "db": "concert_singer",
+   "mutation": "recode_category",
+   "class": "DATA",
+   "applied": true,
+   "detail": "recode singer.Song_Name (x -> UPPER(x)||'_V2')",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 28,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 4,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 21,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|singer.Song_Name"
+   ],
+   "gold": {
+    "same_result": 41,
+    "changed_result": 4
+   },
+   "gold_total": 45,
+   "t_drift_check_s": 0.009,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0377,
+   "t_initial_explore_s": 0.0314,
+   "tables": 4,
+   "inferred_fks": 3
+  },
+  {
+   "db": "concert_singer",
+   "mutation": "rescale_numeric",
+   "class": "DATA",
+   "applied": true,
+   "detail": "rescale stadium.Capacity x100",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 28,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 4,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 21,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|stadium.Capacity"
+   ],
+   "gold": {
+    "same_result": 39,
+    "changed_result": 6
+   },
+   "gold_total": 45,
+   "t_drift_check_s": 0.0085,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0324,
+   "t_initial_explore_s": 0.0375,
+   "tables": 4,
+   "inferred_fks": 3
+  },
+  {
+   "db": "concert_singer",
+   "mutation": "orphan_children",
+   "class": "DATA",
+   "applied": true,
+   "detail": "orphan 30% of concert.Stadium_ID",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 28,
+   "truly_invalid": 2,
+   "flagged_stale": 0,
+   "missed": 2,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 4,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 21,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 3,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "foreign_key|concert.Stadium_ID->stadium.Stadium_ID",
+    "value_domain|concert.Stadium_ID"
+   ],
+   "gold": {
+    "same_result": 35,
+    "changed_result": 10
+   },
+   "gold_total": 45,
+   "t_drift_check_s": 0.0095,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0299,
+   "t_initial_explore_s": 0.0298,
+   "tables": 4,
+   "inferred_fks": 3
+  },
+  {
+   "db": "concert_singer",
+   "mutation": "new_category_value",
+   "class": "DATA",
+   "applied": true,
+   "detail": "30% of singer.Song_Name -> 'ARGUS_NEW_VALUE'",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 28,
+   "truly_invalid": 0,
+   "flagged_stale": 0,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 4,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 21,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 45
+   },
+   "gold_total": 45,
+   "t_drift_check_s": 0.0081,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0296,
+   "t_initial_explore_s": 0.0308,
+   "tables": 4,
+   "inferred_fks": 3
+  },
+  {
+   "db": "course_teach",
+   "mutation": "noop",
+   "class": "DATA",
+   "applied": true,
+   "detail": "no change (control)",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 15,
+   "truly_invalid": 0,
+   "flagged_stale": 0,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 10,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 2,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 30
+   },
+   "gold_total": 30,
+   "t_drift_check_s": 0.0051,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0196,
+   "t_initial_explore_s": 0.0193,
+   "tables": 3,
+   "inferred_fks": 2
+  },
+  {
+   "db": "course_teach",
+   "mutation": "rename_fk_child_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "course_arrange.Course_ID -> Course_ID_v2",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) added, 1 column(s) dropped, 1 column(s) altered.",
+   "hypotheses_total": 15,
+   "truly_invalid": 3,
+   "flagged_stale": 6,
+   "missed": 0,
+   "over_invalidated": 3,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 10,
+     "invalid": 1,
+     "flagged": 3,
+     "missed": 0,
+     "over": 2
+    },
+    "foreign_key": {
+     "total": 2,
+     "invalid": 1,
+     "flagged": 2,
+     "missed": 0,
+     "over": 1
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 24,
+    "error_after": 6
+   },
+   "gold_total": 30,
+   "t_drift_check_s": 0.0094,
+   "t_incremental_s": 0.0338,
+   "t_full_explore_s": 0.0247,
+   "t_initial_explore_s": 0.0187,
+   "tables": 3,
+   "inferred_fks": 2
+  },
+  {
+   "db": "course_teach",
+   "mutation": "rename_parent_table",
+   "class": "DDL",
+   "applied": true,
+   "detail": "course -> course_v2",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 table(s) added, 1 table(s) dropped.",
+   "hypotheses_total": 15,
+   "truly_invalid": 5,
+   "flagged_stale": 5,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 10,
+     "invalid": 3,
+     "flagged": 3,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 2,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 24,
+    "error_after": 6
+   },
+   "gold_total": 30,
+   "t_drift_check_s": 0.0076,
+   "t_incremental_s": 0.0365,
+   "t_full_explore_s": 0.0246,
+   "t_initial_explore_s": 0.0214,
+   "tables": 3,
+   "inferred_fks": 2
+  },
+  {
+   "db": "course_teach",
+   "mutation": "drop_nonkey_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "drop teacher.Age",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) dropped.",
+   "hypotheses_total": 15,
+   "truly_invalid": 1,
+   "flagged_stale": 6,
+   "missed": 0,
+   "over_invalidated": 5,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 1,
+     "missed": 0,
+     "over": 1
+    },
+    "value_domain": {
+     "total": 10,
+     "invalid": 1,
+     "flagged": 4,
+     "missed": 0,
+     "over": 3
+    },
+    "foreign_key": {
+     "total": 2,
+     "invalid": 0,
+     "flagged": 1,
+     "missed": 0,
+     "over": 1
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 22,
+    "error_after": 8
+   },
+   "gold_total": 30,
+   "t_drift_check_s": 0.0086,
+   "t_incremental_s": 0.0437,
+   "t_full_explore_s": 0.0232,
+   "t_initial_explore_s": 0.0209,
+   "tables": 3,
+   "inferred_fks": 2
+  },
+  {
+   "db": "course_teach",
+   "mutation": "add_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "add course_arrange.argus_new_col",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) added.",
+   "hypotheses_total": 15,
+   "truly_invalid": 0,
+   "flagged_stale": 0,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 10,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 2,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 30
+   },
+   "gold_total": 30,
+   "t_drift_check_s": 0.0076,
+   "t_incremental_s": 0.0333,
+   "t_full_explore_s": 0.0231,
+   "t_initial_explore_s": 0.0238,
+   "tables": 3,
+   "inferred_fks": 2
+  },
+  {
+   "db": "course_teach",
+   "mutation": "recode_category",
+   "class": "DATA",
+   "applied": true,
+   "detail": "recode teacher.Hometown (x -> UPPER(x)||'_V2')",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 15,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 10,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 2,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|teacher.Hometown"
+   ],
+   "gold": {
+    "same_result": 22,
+    "changed_result": 8
+   },
+   "gold_total": 30,
+   "t_drift_check_s": 0.0063,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0192,
+   "t_initial_explore_s": 0.022,
+   "tables": 3,
+   "inferred_fks": 2
+  },
+  {
+   "db": "course_teach",
+   "mutation": "rescale_numeric",
+   "applied": false,
+   "detail": null
+  },
+  {
+   "db": "course_teach",
+   "mutation": "orphan_children",
+   "class": "DATA",
+   "applied": true,
+   "detail": "orphan 30% of course_arrange.Course_ID",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 15,
+   "truly_invalid": 2,
+   "flagged_stale": 0,
+   "missed": 2,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 10,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 2,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "foreign_key|course_arrange.Course_ID->course.Course_ID",
+    "value_domain|course_arrange.Course_ID"
+   ],
+   "gold": {
+    "same_result": 24,
+    "changed_result": 6
+   },
+   "gold_total": 30,
+   "t_drift_check_s": 0.0065,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0199,
+   "t_initial_explore_s": 0.0188,
+   "tables": 3,
+   "inferred_fks": 2
+  },
+  {
+   "db": "course_teach",
+   "mutation": "new_category_value",
+   "class": "DATA",
+   "applied": true,
+   "detail": "30% of teacher.Hometown -> 'ARGUS_NEW_VALUE'",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 15,
+   "truly_invalid": 0,
+   "flagged_stale": 0,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 10,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 2,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 30
+   },
+   "gold_total": 30,
+   "t_drift_check_s": 0.0074,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0249,
+   "t_initial_explore_s": 0.0552,
+   "tables": 3,
+   "inferred_fks": 2
+  },
+  {
+   "db": "cre_Doc_Template_Mgt",
+   "mutation": "noop",
+   "class": "DATA",
+   "applied": true,
+   "detail": "no change (control)",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 22,
+   "truly_invalid": 0,
+   "flagged_stale": 0,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 4,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 15,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 84
+   },
+   "gold_total": 84,
+   "t_drift_check_s": 0.0072,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0283,
+   "t_initial_explore_s": 0.0428,
+   "tables": 4,
+   "inferred_fks": 3
+  },
+  {
+   "db": "cre_Doc_Template_Mgt",
+   "mutation": "rename_fk_child_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "Templates.Template_Type_Code -> Template_Type_Code_v2",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) added, 1 column(s) dropped.",
+   "hypotheses_total": 22,
+   "truly_invalid": 2,
+   "flagged_stale": 9,
+   "missed": 0,
+   "over_invalidated": 7,
+   "by_kind": {
+    "primary_key": {
+     "total": 4,
+     "invalid": 0,
+     "flagged": 1,
+     "missed": 0,
+     "over": 1
+    },
+    "foreign_key": {
+     "total": 3,
+     "invalid": 1,
+     "flagged": 2,
+     "missed": 0,
+     "over": 1
+    },
+    "value_domain": {
+     "total": 15,
+     "invalid": 1,
+     "flagged": 6,
+     "missed": 0,
+     "over": 5
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 48,
+    "error_after": 36
+   },
+   "gold_total": 84,
+   "t_drift_check_s": 0.0109,
+   "t_incremental_s": 0.0583,
+   "t_full_explore_s": 0.0395,
+   "t_initial_explore_s": 0.0264,
+   "tables": 4,
+   "inferred_fks": 3
+  },
+  {
+   "db": "cre_Doc_Template_Mgt",
+   "mutation": "rename_parent_table",
+   "class": "DDL",
+   "applied": true,
+   "detail": "Ref_Template_Types -> Ref_Template_Types_v2",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 table(s) added, 1 table(s) dropped.",
+   "hypotheses_total": 22,
+   "truly_invalid": 4,
+   "flagged_stale": 4,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 4,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 3,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 15,
+     "invalid": 2,
+     "flagged": 2,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 74,
+    "error_after": 10
+   },
+   "gold_total": 84,
+   "t_drift_check_s": 0.0137,
+   "t_incremental_s": 0.0535,
+   "t_full_explore_s": 0.0356,
+   "t_initial_explore_s": 0.0381,
+   "tables": 4,
+   "inferred_fks": 3
+  },
+  {
+   "db": "cre_Doc_Template_Mgt",
+   "mutation": "drop_nonkey_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "drop Templates.Date_Effective_To",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) dropped.",
+   "hypotheses_total": 22,
+   "truly_invalid": 1,
+   "flagged_stale": 9,
+   "missed": 0,
+   "over_invalidated": 8,
+   "by_kind": {
+    "primary_key": {
+     "total": 4,
+     "invalid": 0,
+     "flagged": 1,
+     "missed": 0,
+     "over": 1
+    },
+    "foreign_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 2,
+     "missed": 0,
+     "over": 2
+    },
+    "value_domain": {
+     "total": 15,
+     "invalid": 1,
+     "flagged": 6,
+     "missed": 0,
+     "over": 5
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 84
+   },
+   "gold_total": 84,
+   "t_drift_check_s": 0.0144,
+   "t_incremental_s": 0.0477,
+   "t_full_explore_s": 0.0393,
+   "t_initial_explore_s": 0.0286,
+   "tables": 4,
+   "inferred_fks": 3
+  },
+  {
+   "db": "cre_Doc_Template_Mgt",
+   "mutation": "add_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "add Templates.argus_new_col",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) added.",
+   "hypotheses_total": 22,
+   "truly_invalid": 0,
+   "flagged_stale": 0,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 4,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 15,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 84
+   },
+   "gold_total": 84,
+   "t_drift_check_s": 0.0082,
+   "t_incremental_s": 0.0553,
+   "t_full_explore_s": 0.0293,
+   "t_initial_explore_s": 0.0264,
+   "tables": 4,
+   "inferred_fks": 3
+  },
+  {
+   "db": "cre_Doc_Template_Mgt",
+   "mutation": "recode_category",
+   "class": "DATA",
+   "applied": true,
+   "detail": "recode Ref_Template_Types.Template_Type_Description (x -> UPPER(x)||'_V2')",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 22,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 4,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 15,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|Ref_Template_Types.Template_Type_Description"
+   ],
+   "gold": {
+    "same_result": 74,
+    "changed_result": 10
+   },
+   "gold_total": 84,
+   "t_drift_check_s": 0.0091,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0344,
+   "t_initial_explore_s": 0.031,
+   "tables": 4,
+   "inferred_fks": 3
+  },
+  {
+   "db": "cre_Doc_Template_Mgt",
+   "mutation": "rescale_numeric",
+   "class": "DATA",
+   "applied": true,
+   "detail": "rescale Templates.Version_Number x100",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 22,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 4,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 15,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|Templates.Version_Number"
+   ],
+   "gold": {
+    "same_result": 80,
+    "changed_result": 4
+   },
+   "gold_total": 84,
+   "t_drift_check_s": 0.0087,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0284,
+   "t_initial_explore_s": 0.0254,
+   "tables": 4,
+   "inferred_fks": 3
+  },
+  {
+   "db": "cre_Doc_Template_Mgt",
+   "mutation": "orphan_children",
+   "class": "DATA",
+   "applied": true,
+   "detail": "orphan 30% of Templates.Template_Type_Code",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 22,
+   "truly_invalid": 2,
+   "flagged_stale": 0,
+   "missed": 2,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 4,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 3,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 15,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "foreign_key|Templates.Template_Type_Code->Ref_Template_Types.Template_Type_Code",
+    "value_domain|Templates.Template_Type_Code"
+   ],
+   "gold": {
+    "same_result": 60,
+    "changed_result": 24
+   },
+   "gold_total": 84,
+   "t_drift_check_s": 0.0091,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0262,
+   "t_initial_explore_s": 0.0273,
+   "tables": 4,
+   "inferred_fks": 3
+  },
+  {
+   "db": "cre_Doc_Template_Mgt",
+   "mutation": "new_category_value",
+   "class": "DATA",
+   "applied": true,
+   "detail": "30% of Ref_Template_Types.Template_Type_Description -> 'ARGUS_NEW_VALUE'",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 22,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 4,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 15,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|Ref_Template_Types.Template_Type_Description"
+   ],
+   "gold": {
+    "same_result": 78,
+    "changed_result": 6
+   },
+   "gold_total": 84,
+   "t_drift_check_s": 0.0084,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0262,
+   "t_initial_explore_s": 0.0257,
+   "tables": 4,
+   "inferred_fks": 3
+  },
+  {
+   "db": "dog_kennels",
+   "mutation": "noop",
+   "class": "DATA",
+   "applied": true,
+   "detail": "no change (control)",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 63,
+   "truly_invalid": 0,
+   "flagged_stale": 0,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 8,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 6,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 49,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 82
+   },
+   "gold_total": 82,
+   "t_drift_check_s": 0.016,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0854,
+   "t_initial_explore_s": 0.0768,
+   "tables": 8,
+   "inferred_fks": 6
+  },
+  {
+   "db": "dog_kennels",
+   "mutation": "rename_fk_child_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "Dogs.owner_id -> owner_id_v2",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) added, 1 column(s) dropped.",
+   "hypotheses_total": 63,
+   "truly_invalid": 2,
+   "flagged_stale": 18,
+   "missed": 0,
+   "over_invalidated": 16,
+   "by_kind": {
+    "primary_key": {
+     "total": 8,
+     "invalid": 0,
+     "flagged": 1,
+     "missed": 0,
+     "over": 1
+    },
+    "foreign_key": {
+     "total": 6,
+     "invalid": 1,
+     "flagged": 4,
+     "missed": 0,
+     "over": 3
+    },
+    "value_domain": {
+     "total": 49,
+     "invalid": 1,
+     "flagged": 13,
+     "missed": 0,
+     "over": 12
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 66,
+    "error_after": 14,
+    "changed_result": 2
+   },
+   "gold_total": 82,
+   "t_drift_check_s": 0.0168,
+   "t_incremental_s": 0.1343,
+   "t_full_explore_s": 0.092,
+   "t_initial_explore_s": 0.0804,
+   "tables": 8,
+   "inferred_fks": 6
+  },
+  {
+   "db": "dog_kennels",
+   "mutation": "rename_parent_table",
+   "class": "DDL",
+   "applied": true,
+   "detail": "Owners -> Owners_v2",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 table(s) added, 1 table(s) dropped.",
+   "hypotheses_total": 63,
+   "truly_invalid": 12,
+   "flagged_stale": 12,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 8,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 6,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 49,
+     "invalid": 10,
+     "flagged": 10,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "error_after": 22,
+    "same_result": 60
+   },
+   "gold_total": 82,
+   "t_drift_check_s": 0.018,
+   "t_incremental_s": 0.1306,
+   "t_full_explore_s": 0.0809,
+   "t_initial_explore_s": 0.1015,
+   "tables": 8,
+   "inferred_fks": 6
+  },
+  {
+   "db": "dog_kennels",
+   "mutation": "drop_nonkey_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "drop Owners.home_phone",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) dropped.",
+   "hypotheses_total": 63,
+   "truly_invalid": 1,
+   "flagged_stale": 12,
+   "missed": 0,
+   "over_invalidated": 11,
+   "by_kind": {
+    "primary_key": {
+     "total": 8,
+     "invalid": 0,
+     "flagged": 1,
+     "missed": 0,
+     "over": 1
+    },
+    "foreign_key": {
+     "total": 6,
+     "invalid": 0,
+     "flagged": 1,
+     "missed": 0,
+     "over": 1
+    },
+    "value_domain": {
+     "total": 49,
+     "invalid": 1,
+     "flagged": 10,
+     "missed": 0,
+     "over": 9
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 82
+   },
+   "gold_total": 82,
+   "t_drift_check_s": 0.0166,
+   "t_incremental_s": 0.1474,
+   "t_full_explore_s": 0.0864,
+   "t_initial_explore_s": 0.1162,
+   "tables": 8,
+   "inferred_fks": 6
+  },
+  {
+   "db": "dog_kennels",
+   "mutation": "add_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "add Dogs.argus_new_col",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) added.",
+   "hypotheses_total": 63,
+   "truly_invalid": 0,
+   "flagged_stale": 0,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 8,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 6,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 49,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 82
+   },
+   "gold_total": 82,
+   "t_drift_check_s": 0.0212,
+   "t_incremental_s": 0.1424,
+   "t_full_explore_s": 0.0953,
+   "t_initial_explore_s": 0.0936,
+   "tables": 8,
+   "inferred_fks": 6
+  },
+  {
+   "db": "dog_kennels",
+   "mutation": "recode_category",
+   "class": "DATA",
+   "applied": true,
+   "detail": "recode Professionals.city (x -> UPPER(x)||'_V2')",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 63,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 8,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 6,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 49,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|Professionals.city"
+   ],
+   "gold": {
+    "same_result": 80,
+    "changed_result": 2
+   },
+   "gold_total": 82,
+   "t_drift_check_s": 0.021,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0982,
+   "t_initial_explore_s": 0.113,
+   "tables": 8,
+   "inferred_fks": 6
+  },
+  {
+   "db": "dog_kennels",
+   "mutation": "rescale_numeric",
+   "class": "DATA",
+   "applied": true,
+   "detail": "rescale Treatments.cost_of_treatment x100",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 63,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 8,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 6,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 49,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|Treatments.cost_of_treatment"
+   ],
+   "gold": {
+    "same_result": 76,
+    "changed_result": 6
+   },
+   "gold_total": 82,
+   "t_drift_check_s": 0.0231,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.1167,
+   "t_initial_explore_s": 0.0916,
+   "tables": 8,
+   "inferred_fks": 6
+  },
+  {
+   "db": "dog_kennels",
+   "mutation": "orphan_children",
+   "class": "DATA",
+   "applied": true,
+   "detail": "orphan 30% of Dogs.owner_id",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 63,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 8,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 6,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 49,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|Dogs.owner_id"
+   ],
+   "gold": {
+    "same_result": 72,
+    "changed_result": 10
+   },
+   "gold_total": 82,
+   "t_drift_check_s": 0.0219,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0793,
+   "t_initial_explore_s": 0.0853,
+   "tables": 8,
+   "inferred_fks": 6
+  },
+  {
+   "db": "dog_kennels",
+   "mutation": "new_category_value",
+   "class": "DATA",
+   "applied": true,
+   "detail": "30% of Professionals.city -> 'ARGUS_NEW_VALUE'",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 63,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 8,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 6,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 49,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|Professionals.city"
+   ],
+   "gold": {
+    "same_result": 82
+   },
+   "gold_total": 82,
+   "t_drift_check_s": 0.0156,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0767,
+   "t_initial_explore_s": 0.0787,
+   "tables": 8,
+   "inferred_fks": 6
+  },
+  {
+   "db": "employee_hire_evaluation",
+   "mutation": "noop",
+   "class": "DATA",
+   "applied": true,
+   "detail": "no change (control)",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 24,
+   "truly_invalid": 0,
+   "flagged_stale": 0,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 4,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 17,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 38
+   },
+   "gold_total": 38,
+   "t_drift_check_s": 0.0087,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0299,
+   "t_initial_explore_s": 0.0257,
+   "tables": 4,
+   "inferred_fks": 3
+  },
+  {
+   "db": "employee_hire_evaluation",
+   "mutation": "rename_fk_child_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "hiring.Shop_ID -> Shop_ID_v2",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) added, 1 column(s) dropped.",
+   "hypotheses_total": 24,
+   "truly_invalid": 2,
+   "flagged_stale": 7,
+   "missed": 0,
+   "over_invalidated": 5,
+   "by_kind": {
+    "primary_key": {
+     "total": 4,
+     "invalid": 0,
+     "flagged": 1,
+     "missed": 0,
+     "over": 1
+    },
+    "value_domain": {
+     "total": 17,
+     "invalid": 1,
+     "flagged": 4,
+     "missed": 0,
+     "over": 3
+    },
+    "foreign_key": {
+     "total": 3,
+     "invalid": 1,
+     "flagged": 2,
+     "missed": 0,
+     "over": 1
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 32,
+    "error_after": 4,
+    "changed_result": 2
+   },
+   "gold_total": 38,
+   "t_drift_check_s": 0.0114,
+   "t_incremental_s": 0.0545,
+   "t_full_explore_s": 0.0378,
+   "t_initial_explore_s": 0.0277,
+   "tables": 4,
+   "inferred_fks": 3
+  },
+  {
+   "db": "employee_hire_evaluation",
+   "mutation": "rename_parent_table",
+   "class": "DDL",
+   "applied": true,
+   "detail": "shop -> shop_v2",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 table(s) added, 1 table(s) dropped.",
+   "hypotheses_total": 24,
+   "truly_invalid": 8,
+   "flagged_stale": 8,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 4,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 17,
+     "invalid": 6,
+     "flagged": 6,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 3,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 18,
+    "error_after": 20
+   },
+   "gold_total": 38,
+   "t_drift_check_s": 0.0111,
+   "t_incremental_s": 0.0619,
+   "t_full_explore_s": 0.032,
+   "t_initial_explore_s": 0.0278,
+   "tables": 4,
+   "inferred_fks": 3
+  },
+  {
+   "db": "employee_hire_evaluation",
+   "mutation": "drop_nonkey_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "drop hiring.Start_from",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) dropped.",
+   "hypotheses_total": 24,
+   "truly_invalid": 1,
+   "flagged_stale": 7,
+   "missed": 0,
+   "over_invalidated": 6,
+   "by_kind": {
+    "primary_key": {
+     "total": 4,
+     "invalid": 0,
+     "flagged": 1,
+     "missed": 0,
+     "over": 1
+    },
+    "value_domain": {
+     "total": 17,
+     "invalid": 1,
+     "flagged": 4,
+     "missed": 0,
+     "over": 3
+    },
+    "foreign_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 2,
+     "missed": 0,
+     "over": 2
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 36,
+    "changed_result": 2
+   },
+   "gold_total": 38,
+   "t_drift_check_s": 0.0134,
+   "t_incremental_s": 0.045,
+   "t_full_explore_s": 0.025,
+   "t_initial_explore_s": 0.0268,
+   "tables": 4,
+   "inferred_fks": 3
+  },
+  {
+   "db": "employee_hire_evaluation",
+   "mutation": "add_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "add hiring.argus_new_col",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) added.",
+   "hypotheses_total": 24,
+   "truly_invalid": 0,
+   "flagged_stale": 0,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 4,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 17,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 36,
+    "changed_result": 2
+   },
+   "gold_total": 38,
+   "t_drift_check_s": 0.0093,
+   "t_incremental_s": 0.0519,
+   "t_full_explore_s": 0.039,
+   "t_initial_explore_s": 0.0276,
+   "tables": 4,
+   "inferred_fks": 3
+  },
+  {
+   "db": "employee_hire_evaluation",
+   "mutation": "recode_category",
+   "class": "DATA",
+   "applied": true,
+   "detail": "recode employee.City (x -> UPPER(x)||'_V2')",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 24,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 4,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 17,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|employee.City"
+   ],
+   "gold": {
+    "same_result": 34,
+    "changed_result": 4
+   },
+   "gold_total": 38,
+   "t_drift_check_s": 0.0095,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0258,
+   "t_initial_explore_s": 0.0298,
+   "tables": 4,
+   "inferred_fks": 3
+  },
+  {
+   "db": "employee_hire_evaluation",
+   "mutation": "rescale_numeric",
+   "class": "DATA",
+   "applied": true,
+   "detail": "rescale shop.Number_products x100",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 24,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 4,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 17,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|shop.Number_products"
+   ],
+   "gold": {
+    "same_result": 36,
+    "changed_result": 2
+   },
+   "gold_total": 38,
+   "t_drift_check_s": 0.0093,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0409,
+   "t_initial_explore_s": 0.0288,
+   "tables": 4,
+   "inferred_fks": 3
+  },
+  {
+   "db": "employee_hire_evaluation",
+   "mutation": "orphan_children",
+   "class": "DATA",
+   "applied": true,
+   "detail": "orphan 30% of hiring.Shop_ID",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 24,
+   "truly_invalid": 2,
+   "flagged_stale": 0,
+   "missed": 2,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 4,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 17,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 3,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "foreign_key|hiring.Shop_ID->shop.Shop_ID",
+    "value_domain|hiring.Shop_ID"
+   ],
+   "gold": {
+    "same_result": 30,
+    "changed_result": 8
+   },
+   "gold_total": 38,
+   "t_drift_check_s": 0.0082,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0319,
+   "t_initial_explore_s": 0.0342,
+   "tables": 4,
+   "inferred_fks": 3
+  },
+  {
+   "db": "employee_hire_evaluation",
+   "mutation": "new_category_value",
+   "class": "DATA",
+   "applied": true,
+   "detail": "30% of employee.City -> 'ARGUS_NEW_VALUE'",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 24,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 4,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 17,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|employee.City"
+   ],
+   "gold": {
+    "same_result": 34,
+    "changed_result": 4
+   },
+   "gold_total": 38,
+   "t_drift_check_s": 0.0121,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0297,
+   "t_initial_explore_s": 0.0384,
+   "tables": 4,
+   "inferred_fks": 3
+  },
+  {
+   "db": "flight_2",
+   "mutation": "noop",
+   "class": "DATA",
+   "applied": true,
+   "detail": "no change (control)",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 11,
+   "truly_invalid": 0,
+   "flagged_stale": 0,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 7,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 80
+   },
+   "gold_total": 80,
+   "t_drift_check_s": 0.0054,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0219,
+   "t_initial_explore_s": 0.0197,
+   "tables": 3,
+   "inferred_fks": 1
+  },
+  {
+   "db": "flight_2",
+   "mutation": "rename_fk_child_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "flights.Airline -> Airline_v2",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) added, 1 column(s) dropped, 1 column(s) altered.",
+   "hypotheses_total": 11,
+   "truly_invalid": 3,
+   "flagged_stale": 3,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 7,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 54,
+    "error_after": 26
+   },
+   "gold_total": 80,
+   "t_drift_check_s": 0.0105,
+   "t_incremental_s": 0.0345,
+   "t_full_explore_s": 0.0212,
+   "t_initial_explore_s": 0.0392,
+   "tables": 3,
+   "inferred_fks": 1
+  },
+  {
+   "db": "flight_2",
+   "mutation": "rename_parent_table",
+   "class": "DDL",
+   "applied": true,
+   "detail": "airlines -> airlines_v2",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 table(s) added, 1 table(s) dropped.",
+   "hypotheses_total": 11,
+   "truly_invalid": 6,
+   "flagged_stale": 6,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 7,
+     "invalid": 4,
+     "flagged": 4,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "error_after": 38,
+    "same_result": 42
+   },
+   "gold_total": 80,
+   "t_drift_check_s": 0.0095,
+   "t_incremental_s": 0.0356,
+   "t_full_explore_s": 0.0187,
+   "t_initial_explore_s": 0.0207,
+   "tables": 3,
+   "inferred_fks": 1
+  },
+  {
+   "db": "flight_2",
+   "mutation": "drop_nonkey_col",
+   "applied": false,
+   "detail": "FAILED: error in table flights after drop column: unknown column \"DestAirport\" in foreign key definition"
+  },
+  {
+   "db": "flight_2",
+   "mutation": "add_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "add flights.argus_new_col",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) added.",
+   "hypotheses_total": 11,
+   "truly_invalid": 0,
+   "flagged_stale": 0,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 7,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 80
+   },
+   "gold_total": 80,
+   "t_drift_check_s": 0.007,
+   "t_incremental_s": 0.0342,
+   "t_full_explore_s": 0.0226,
+   "t_initial_explore_s": 0.019,
+   "tables": 3,
+   "inferred_fks": 1
+  },
+  {
+   "db": "flight_2",
+   "mutation": "recode_category",
+   "class": "DATA",
+   "applied": true,
+   "detail": "recode airlines.Airline (x -> UPPER(x)||'_V2')",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 11,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 7,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|airlines.Airline"
+   ],
+   "gold": {
+    "changed_result": 18,
+    "same_result": 62
+   },
+   "gold_total": 80,
+   "t_drift_check_s": 0.008,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0233,
+   "t_initial_explore_s": 0.0195,
+   "tables": 3,
+   "inferred_fks": 1
+  },
+  {
+   "db": "flight_2",
+   "mutation": "rescale_numeric",
+   "applied": false,
+   "detail": null
+  },
+  {
+   "db": "flight_2",
+   "mutation": "orphan_children",
+   "applied": false,
+   "detail": "FAILED: UNIQUE constraint failed: flights.Airline, flights.FlightNo"
+  },
+  {
+   "db": "flight_2",
+   "mutation": "new_category_value",
+   "class": "DATA",
+   "applied": true,
+   "detail": "30% of airlines.Airline -> 'ARGUS_NEW_VALUE'",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 11,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 7,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|airlines.Airline"
+   ],
+   "gold": {
+    "same_result": 70,
+    "changed_result": 10
+   },
+   "gold_total": 80,
+   "t_drift_check_s": 0.0079,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0208,
+   "t_initial_explore_s": 0.0191,
+   "tables": 3,
+   "inferred_fks": 1
+  },
+  {
+   "db": "museum_visit",
+   "mutation": "noop",
+   "class": "DATA",
+   "applied": true,
+   "detail": "no change (control)",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 17,
+   "truly_invalid": 0,
+   "flagged_stale": 0,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 12,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 2,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 18
+   },
+   "gold_total": 18,
+   "t_drift_check_s": 0.0062,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0193,
+   "t_initial_explore_s": 0.0198,
+   "tables": 3,
+   "inferred_fks": 2
+  },
+  {
+   "db": "museum_visit",
+   "mutation": "rename_fk_child_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "visit.Museum_ID -> Museum_ID_v2",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) added, 1 column(s) dropped, 1 column(s) altered.",
+   "hypotheses_total": 17,
+   "truly_invalid": 3,
+   "flagged_stale": 7,
+   "missed": 0,
+   "over_invalidated": 4,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 12,
+     "invalid": 1,
+     "flagged": 4,
+     "missed": 0,
+     "over": 3
+    },
+    "foreign_key": {
+     "total": 2,
+     "invalid": 1,
+     "flagged": 2,
+     "missed": 0,
+     "over": 1
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 14,
+    "error_after": 3,
+    "changed_result": 1
+   },
+   "gold_total": 18,
+   "t_drift_check_s": 0.0099,
+   "t_incremental_s": 0.0352,
+   "t_full_explore_s": 0.0222,
+   "t_initial_explore_s": 0.0197,
+   "tables": 3,
+   "inferred_fks": 2
+  },
+  {
+   "db": "museum_visit",
+   "mutation": "rename_parent_table",
+   "class": "DDL",
+   "applied": true,
+   "detail": "museum -> museum_v2",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 table(s) added, 1 table(s) dropped.",
+   "hypotheses_total": 17,
+   "truly_invalid": 6,
+   "flagged_stale": 6,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 12,
+     "invalid": 4,
+     "flagged": 4,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 2,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 9,
+    "error_after": 9
+   },
+   "gold_total": 18,
+   "t_drift_check_s": 0.0087,
+   "t_incremental_s": 0.0391,
+   "t_full_explore_s": 0.0209,
+   "t_initial_explore_s": 0.0252,
+   "tables": 3,
+   "inferred_fks": 2
+  },
+  {
+   "db": "museum_visit",
+   "mutation": "drop_nonkey_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "drop museum.Name",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) dropped.",
+   "hypotheses_total": 17,
+   "truly_invalid": 1,
+   "flagged_stale": 6,
+   "missed": 0,
+   "over_invalidated": 5,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 1,
+     "missed": 0,
+     "over": 1
+    },
+    "value_domain": {
+     "total": 12,
+     "invalid": 1,
+     "flagged": 4,
+     "missed": 0,
+     "over": 3
+    },
+    "foreign_key": {
+     "total": 2,
+     "invalid": 0,
+     "flagged": 1,
+     "missed": 0,
+     "over": 1
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 13,
+    "error_after": 5
+   },
+   "gold_total": 18,
+   "t_drift_check_s": 0.009,
+   "t_incremental_s": 0.0358,
+   "t_full_explore_s": 0.0185,
+   "t_initial_explore_s": 0.022,
+   "tables": 3,
+   "inferred_fks": 2
+  },
+  {
+   "db": "museum_visit",
+   "mutation": "add_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "add visit.argus_new_col",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) added.",
+   "hypotheses_total": 17,
+   "truly_invalid": 0,
+   "flagged_stale": 0,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 12,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 2,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 18
+   },
+   "gold_total": 18,
+   "t_drift_check_s": 0.0067,
+   "t_incremental_s": 0.0358,
+   "t_full_explore_s": 0.0269,
+   "t_initial_explore_s": 0.0198,
+   "tables": 3,
+   "inferred_fks": 2
+  },
+  {
+   "db": "museum_visit",
+   "mutation": "recode_category",
+   "class": "DATA",
+   "applied": true,
+   "detail": "recode museum.Name (x -> UPPER(x)||'_V2')",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 17,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 12,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 2,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|museum.Name"
+   ],
+   "gold": {
+    "same_result": 13,
+    "changed_result": 5
+   },
+   "gold_total": 18,
+   "t_drift_check_s": 0.0075,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0264,
+   "t_initial_explore_s": 0.0204,
+   "tables": 3,
+   "inferred_fks": 2
+  },
+  {
+   "db": "museum_visit",
+   "mutation": "rescale_numeric",
+   "class": "DATA",
+   "applied": true,
+   "detail": "rescale visit.Num_of_Ticket x100",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 17,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 12,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 2,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|visit.Num_of_Ticket"
+   ],
+   "gold": {
+    "same_result": 17,
+    "changed_result": 1
+   },
+   "gold_total": 18,
+   "t_drift_check_s": 0.0079,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0297,
+   "t_initial_explore_s": 0.0259,
+   "tables": 3,
+   "inferred_fks": 2
+  },
+  {
+   "db": "museum_visit",
+   "mutation": "orphan_children",
+   "class": "DATA",
+   "applied": true,
+   "detail": "orphan 30% of visit.Museum_ID",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 17,
+   "truly_invalid": 2,
+   "flagged_stale": 0,
+   "missed": 2,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 12,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 2,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "foreign_key|visit.Museum_ID->museum.Museum_ID",
+    "value_domain|visit.Museum_ID"
+   ],
+   "gold": {
+    "same_result": 15,
+    "changed_result": 3
+   },
+   "gold_total": 18,
+   "t_drift_check_s": 0.0067,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0224,
+   "t_initial_explore_s": 0.0226,
+   "tables": 3,
+   "inferred_fks": 2
+  },
+  {
+   "db": "museum_visit",
+   "mutation": "new_category_value",
+   "class": "DATA",
+   "applied": true,
+   "detail": "30% of museum.Name -> 'ARGUS_NEW_VALUE'",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 17,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 12,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 2,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|museum.Name"
+   ],
+   "gold": {
+    "same_result": 15,
+    "changed_result": 3
+   },
+   "gold_total": 18,
+   "t_drift_check_s": 0.0095,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0206,
+   "t_initial_explore_s": 0.0207,
+   "tables": 3,
+   "inferred_fks": 2
+  },
+  {
+   "db": "network_1",
+   "mutation": "noop",
+   "class": "DATA",
+   "applied": true,
+   "detail": "no change (control)",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 14,
+   "truly_invalid": 0,
+   "flagged_stale": 0,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 7,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 4,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 56
+   },
+   "gold_total": 56,
+   "t_drift_check_s": 0.0059,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0161,
+   "t_initial_explore_s": 0.0167,
+   "tables": 3,
+   "inferred_fks": 4
+  },
+  {
+   "db": "network_1",
+   "mutation": "rename_fk_child_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "Likes.liked_id -> liked_id_v2",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) added, 1 column(s) dropped, 1 column(s) altered.",
+   "hypotheses_total": 14,
+   "truly_invalid": 3,
+   "flagged_stale": 5,
+   "missed": 0,
+   "over_invalidated": 2,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 7,
+     "invalid": 1,
+     "flagged": 2,
+     "missed": 0,
+     "over": 1
+    },
+    "foreign_key": {
+     "total": 4,
+     "invalid": 1,
+     "flagged": 2,
+     "missed": 0,
+     "over": 1
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 52,
+    "error_after": 4
+   },
+   "gold_total": 56,
+   "t_drift_check_s": 0.0096,
+   "t_incremental_s": 0.0467,
+   "t_full_explore_s": 0.0172,
+   "t_initial_explore_s": 0.0209,
+   "tables": 3,
+   "inferred_fks": 4
+  },
+  {
+   "db": "network_1",
+   "mutation": "rename_parent_table",
+   "class": "DDL",
+   "applied": true,
+   "detail": "Highschooler -> Highschooler_v2",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 table(s) added, 1 table(s) dropped.",
+   "hypotheses_total": 14,
+   "truly_invalid": 8,
+   "flagged_stale": 8,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 7,
+     "invalid": 3,
+     "flagged": 3,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 4,
+     "invalid": 4,
+     "flagged": 4,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "error_after": 50,
+    "same_result": 6
+   },
+   "gold_total": 56,
+   "t_drift_check_s": 0.0095,
+   "t_incremental_s": 0.0402,
+   "t_full_explore_s": 0.0195,
+   "t_initial_explore_s": 0.0169,
+   "tables": 3,
+   "inferred_fks": 4
+  },
+  {
+   "db": "network_1",
+   "mutation": "drop_nonkey_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "drop Highschooler.grade",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) dropped.",
+   "hypotheses_total": 14,
+   "truly_invalid": 1,
+   "flagged_stale": 8,
+   "missed": 0,
+   "over_invalidated": 7,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 1,
+     "missed": 0,
+     "over": 1
+    },
+    "value_domain": {
+     "total": 7,
+     "invalid": 1,
+     "flagged": 3,
+     "missed": 0,
+     "over": 2
+    },
+    "foreign_key": {
+     "total": 4,
+     "invalid": 0,
+     "flagged": 4,
+     "missed": 0,
+     "over": 4
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 34,
+    "error_after": 22
+   },
+   "gold_total": 56,
+   "t_drift_check_s": 0.0082,
+   "t_incremental_s": 0.0366,
+   "t_full_explore_s": 0.0203,
+   "t_initial_explore_s": 0.0233,
+   "tables": 3,
+   "inferred_fks": 4
+  },
+  {
+   "db": "network_1",
+   "mutation": "add_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "add Likes.argus_new_col",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) added.",
+   "hypotheses_total": 14,
+   "truly_invalid": 0,
+   "flagged_stale": 0,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 7,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 4,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 56
+   },
+   "gold_total": 56,
+   "t_drift_check_s": 0.0084,
+   "t_incremental_s": 0.0297,
+   "t_full_explore_s": 0.0163,
+   "t_initial_explore_s": 0.0173,
+   "tables": 3,
+   "inferred_fks": 4
+  },
+  {
+   "db": "network_1",
+   "mutation": "recode_category",
+   "class": "DATA",
+   "applied": true,
+   "detail": "recode Highschooler.grade (x -> UPPER(x)||'_V2')",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 14,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 7,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 4,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|Highschooler.grade"
+   ],
+   "gold": {
+    "same_result": 38,
+    "changed_result": 18
+   },
+   "gold_total": 56,
+   "t_drift_check_s": 0.006,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0174,
+   "t_initial_explore_s": 0.0171,
+   "tables": 3,
+   "inferred_fks": 4
+  },
+  {
+   "db": "network_1",
+   "mutation": "rescale_numeric",
+   "class": "DATA",
+   "applied": true,
+   "detail": "rescale Highschooler.grade x100",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 14,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 7,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 4,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|Highschooler.grade"
+   ],
+   "gold": {
+    "same_result": 36,
+    "changed_result": 20
+   },
+   "gold_total": 56,
+   "t_drift_check_s": 0.0084,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0159,
+   "t_initial_explore_s": 0.0209,
+   "tables": 3,
+   "inferred_fks": 4
+  },
+  {
+   "db": "network_1",
+   "mutation": "orphan_children",
+   "class": "DATA",
+   "applied": true,
+   "detail": "orphan 30% of Likes.liked_id",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 14,
+   "truly_invalid": 2,
+   "flagged_stale": 0,
+   "missed": 2,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 7,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 4,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "foreign_key|Likes.liked_id->Highschooler.ID",
+    "value_domain|Likes.liked_id"
+   ],
+   "gold": {
+    "same_result": 52,
+    "changed_result": 4
+   },
+   "gold_total": 56,
+   "t_drift_check_s": 0.0083,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0218,
+   "t_initial_explore_s": 0.0261,
+   "tables": 3,
+   "inferred_fks": 4
+  },
+  {
+   "db": "network_1",
+   "mutation": "new_category_value",
+   "class": "DATA",
+   "applied": true,
+   "detail": "30% of Highschooler.grade -> 'ARGUS_NEW_VALUE'",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 14,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 7,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 4,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|Highschooler.grade"
+   ],
+   "gold": {
+    "same_result": 40,
+    "changed_result": 16
+   },
+   "gold_total": 56,
+   "t_drift_check_s": 0.0075,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0198,
+   "t_initial_explore_s": 0.0209,
+   "tables": 3,
+   "inferred_fks": 4
+  },
+  {
+   "db": "orchestra",
+   "mutation": "noop",
+   "class": "DATA",
+   "applied": true,
+   "detail": "no change (control)",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 31,
+   "truly_invalid": 0,
+   "flagged_stale": 0,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 23,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 5,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 40
+   },
+   "gold_total": 40,
+   "t_drift_check_s": 0.0108,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0359,
+   "t_initial_explore_s": 0.04,
+   "tables": 4,
+   "inferred_fks": 5
+  },
+  {
+   "db": "orchestra",
+   "mutation": "rename_fk_child_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "performance.Orchestra_ID -> Orchestra_ID_v2",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) added, 1 column(s) dropped.",
+   "hypotheses_total": 31,
+   "truly_invalid": 3,
+   "flagged_stale": 11,
+   "missed": 0,
+   "over_invalidated": 8,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 1,
+     "missed": 0,
+     "over": 1
+    },
+    "value_domain": {
+     "total": 23,
+     "invalid": 1,
+     "flagged": 7,
+     "missed": 0,
+     "over": 6
+    },
+    "foreign_key": {
+     "total": 5,
+     "invalid": 2,
+     "flagged": 3,
+     "missed": 0,
+     "over": 1
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 36,
+    "changed_result": 2,
+    "error_after": 2
+   },
+   "gold_total": 40,
+   "t_drift_check_s": 0.012,
+   "t_incremental_s": 0.0836,
+   "t_full_explore_s": 0.037,
+   "t_initial_explore_s": 0.0329,
+   "tables": 4,
+   "inferred_fks": 5
+  },
+  {
+   "db": "orchestra",
+   "mutation": "rename_parent_table",
+   "class": "DDL",
+   "applied": true,
+   "detail": "orchestra -> orchestra_v2",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 table(s) added, 1 table(s) dropped.",
+   "hypotheses_total": 31,
+   "truly_invalid": 9,
+   "flagged_stale": 9,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 23,
+     "invalid": 6,
+     "flagged": 6,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 5,
+     "invalid": 2,
+     "flagged": 2,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 16,
+    "error_after": 24
+   },
+   "gold_total": 40,
+   "t_drift_check_s": 0.0104,
+   "t_incremental_s": 0.0867,
+   "t_full_explore_s": 0.0433,
+   "t_initial_explore_s": 0.0604,
+   "tables": 4,
+   "inferred_fks": 5
+  },
+  {
+   "db": "orchestra",
+   "mutation": "drop_nonkey_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "drop performance.Date",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) dropped.",
+   "hypotheses_total": 31,
+   "truly_invalid": 1,
+   "flagged_stale": 11,
+   "missed": 0,
+   "over_invalidated": 10,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 1,
+     "missed": 0,
+     "over": 1
+    },
+    "value_domain": {
+     "total": 23,
+     "invalid": 1,
+     "flagged": 7,
+     "missed": 0,
+     "over": 6
+    },
+    "foreign_key": {
+     "total": 5,
+     "invalid": 0,
+     "flagged": 3,
+     "missed": 0,
+     "over": 3
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 40
+   },
+   "gold_total": 40,
+   "t_drift_check_s": 0.0096,
+   "t_incremental_s": 0.0911,
+   "t_full_explore_s": 0.0414,
+   "t_initial_explore_s": 0.0524,
+   "tables": 4,
+   "inferred_fks": 5
+  },
+  {
+   "db": "orchestra",
+   "mutation": "add_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "add performance.argus_new_col",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) added.",
+   "hypotheses_total": 31,
+   "truly_invalid": 0,
+   "flagged_stale": 0,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 23,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 5,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 40
+   },
+   "gold_total": 40,
+   "t_drift_check_s": 0.009,
+   "t_incremental_s": 0.0772,
+   "t_full_explore_s": 0.0369,
+   "t_initial_explore_s": 0.0379,
+   "tables": 4,
+   "inferred_fks": 5
+  },
+  {
+   "db": "orchestra",
+   "mutation": "recode_category",
+   "class": "DATA",
+   "applied": true,
+   "detail": "recode orchestra.Record_Company (x -> UPPER(x)||'_V2')",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 31,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 23,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 5,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|orchestra.Record_Company"
+   ],
+   "gold": {
+    "same_result": 32,
+    "changed_result": 8
+   },
+   "gold_total": 40,
+   "t_drift_check_s": 0.0086,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0341,
+   "t_initial_explore_s": 0.0376,
+   "tables": 4,
+   "inferred_fks": 5
+  },
+  {
+   "db": "orchestra",
+   "mutation": "rescale_numeric",
+   "class": "DATA",
+   "applied": true,
+   "detail": "rescale orchestra.Year_of_Founded x100",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 31,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 23,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 5,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|orchestra.Year_of_Founded"
+   ],
+   "gold": {
+    "same_result": 36,
+    "changed_result": 4
+   },
+   "gold_total": 40,
+   "t_drift_check_s": 0.0115,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0365,
+   "t_initial_explore_s": 0.0407,
+   "tables": 4,
+   "inferred_fks": 5
+  },
+  {
+   "db": "orchestra",
+   "mutation": "orphan_children",
+   "class": "DATA",
+   "applied": true,
+   "detail": "orphan 30% of performance.Orchestra_ID",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 31,
+   "truly_invalid": 2,
+   "flagged_stale": 0,
+   "missed": 2,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 23,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 5,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "foreign_key|performance.Performance_ID->performance.Orchestra_ID",
+    "value_domain|performance.Orchestra_ID"
+   ],
+   "gold": {
+    "same_result": 38,
+    "changed_result": 2
+   },
+   "gold_total": 40,
+   "t_drift_check_s": 0.0124,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0491,
+   "t_initial_explore_s": 0.0395,
+   "tables": 4,
+   "inferred_fks": 5
+  },
+  {
+   "db": "orchestra",
+   "mutation": "new_category_value",
+   "class": "DATA",
+   "applied": true,
+   "detail": "30% of orchestra.Record_Company -> 'ARGUS_NEW_VALUE'",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 31,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 23,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 5,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|orchestra.Record_Company"
+   ],
+   "gold": {
+    "same_result": 32,
+    "changed_result": 8
+   },
+   "gold_total": 40,
+   "t_drift_check_s": 0.0086,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0354,
+   "t_initial_explore_s": 0.0355,
+   "tables": 4,
+   "inferred_fks": 5
+  },
+  {
+   "db": "pets_1",
+   "mutation": "noop",
+   "class": "DATA",
+   "applied": true,
+   "detail": "no change (control)",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 15,
+   "truly_invalid": 0,
+   "flagged_stale": 0,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 2,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 12,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 42
+   },
+   "gold_total": 42,
+   "t_drift_check_s": 0.0064,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0237,
+   "t_initial_explore_s": 0.0295,
+   "tables": 3,
+   "inferred_fks": 1
+  },
+  {
+   "db": "pets_1",
+   "mutation": "rename_fk_child_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "Has_Pet.PetID -> PetID_v2",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) added, 1 column(s) dropped.",
+   "hypotheses_total": 15,
+   "truly_invalid": 2,
+   "flagged_stale": 3,
+   "missed": 0,
+   "over_invalidated": 1,
+   "by_kind": {
+    "primary_key": {
+     "total": 2,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 12,
+     "invalid": 1,
+     "flagged": 2,
+     "missed": 0,
+     "over": 1
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 26,
+    "error_after": 16
+   },
+   "gold_total": 42,
+   "t_drift_check_s": 0.0097,
+   "t_incremental_s": 0.0393,
+   "t_full_explore_s": 0.0263,
+   "t_initial_explore_s": 0.022,
+   "tables": 3,
+   "inferred_fks": 1
+  },
+  {
+   "db": "pets_1",
+   "mutation": "rename_parent_table",
+   "class": "DDL",
+   "applied": true,
+   "detail": "Pets -> Pets_v2",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 table(s) added, 1 table(s) dropped.",
+   "hypotheses_total": 15,
+   "truly_invalid": 6,
+   "flagged_stale": 6,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 2,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 12,
+     "invalid": 4,
+     "flagged": 4,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "error_after": 30,
+    "same_result": 12
+   },
+   "gold_total": 42,
+   "t_drift_check_s": 0.0081,
+   "t_incremental_s": 0.0517,
+   "t_full_explore_s": 0.0267,
+   "t_initial_explore_s": 0.0202,
+   "tables": 3,
+   "inferred_fks": 1
+  },
+  {
+   "db": "pets_1",
+   "mutation": "drop_nonkey_col",
+   "applied": false,
+   "detail": "FAILED: error in table Has_Pet after drop column: unknown column \"StuID\" in foreign key definition"
+  },
+  {
+   "db": "pets_1",
+   "mutation": "add_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "add Has_Pet.argus_new_col",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) added.",
+   "hypotheses_total": 15,
+   "truly_invalid": 0,
+   "flagged_stale": 0,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 2,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 12,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 42
+   },
+   "gold_total": 42,
+   "t_drift_check_s": 0.0082,
+   "t_incremental_s": 0.0398,
+   "t_full_explore_s": 0.0258,
+   "t_initial_explore_s": 0.0245,
+   "tables": 3,
+   "inferred_fks": 1
+  },
+  {
+   "db": "pets_1",
+   "mutation": "recode_category",
+   "class": "DATA",
+   "applied": true,
+   "detail": "recode Student.Major (x -> UPPER(x)||'_V2')",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 15,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 2,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 12,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|Student.Major"
+   ],
+   "gold": {
+    "same_result": 40,
+    "changed_result": 2
+   },
+   "gold_total": 42,
+   "t_drift_check_s": 0.0072,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0291,
+   "t_initial_explore_s": 0.0287,
+   "tables": 3,
+   "inferred_fks": 1
+  },
+  {
+   "db": "pets_1",
+   "mutation": "rescale_numeric",
+   "class": "DATA",
+   "applied": true,
+   "detail": "rescale Student.Age x100",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 15,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 2,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 12,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|Student.Age"
+   ],
+   "gold": {
+    "same_result": 32,
+    "changed_result": 10
+   },
+   "gold_total": 42,
+   "t_drift_check_s": 0.0063,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0203,
+   "t_initial_explore_s": 0.0192,
+   "tables": 3,
+   "inferred_fks": 1
+  },
+  {
+   "db": "pets_1",
+   "mutation": "orphan_children",
+   "class": "DATA",
+   "applied": true,
+   "detail": "orphan 30% of Has_Pet.PetID",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 15,
+   "truly_invalid": 2,
+   "flagged_stale": 0,
+   "missed": 2,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 2,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 12,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "foreign_key|Has_Pet.PetID->Pets.PetID",
+    "value_domain|Has_Pet.PetID"
+   ],
+   "gold": {
+    "same_result": 28,
+    "changed_result": 14
+   },
+   "gold_total": 42,
+   "t_drift_check_s": 0.0062,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0193,
+   "t_initial_explore_s": 0.0237,
+   "tables": 3,
+   "inferred_fks": 1
+  },
+  {
+   "db": "pets_1",
+   "mutation": "new_category_value",
+   "class": "DATA",
+   "applied": true,
+   "detail": "30% of Student.Major -> 'ARGUS_NEW_VALUE'",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 15,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 2,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 12,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|Student.Major"
+   ],
+   "gold": {
+    "same_result": 40,
+    "changed_result": 2
+   },
+   "gold_total": 42,
+   "t_drift_check_s": 0.0077,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0197,
+   "t_initial_explore_s": 0.0215,
+   "tables": 3,
+   "inferred_fks": 1
+  },
+  {
+   "db": "poker_player",
+   "mutation": "noop",
+   "class": "DATA",
+   "applied": true,
+   "detail": "no change (control)",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 14,
+   "truly_invalid": 0,
+   "flagged_stale": 0,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 2,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 11,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 40
+   },
+   "gold_total": 40,
+   "t_drift_check_s": 0.0039,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0176,
+   "t_initial_explore_s": 0.0225,
+   "tables": 2,
+   "inferred_fks": 1
+  },
+  {
+   "db": "poker_player",
+   "mutation": "rename_fk_child_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "poker_player.People_ID -> People_ID_v2",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) added, 1 column(s) dropped.",
+   "hypotheses_total": 14,
+   "truly_invalid": 2,
+   "flagged_stale": 8,
+   "missed": 0,
+   "over_invalidated": 6,
+   "by_kind": {
+    "primary_key": {
+     "total": 2,
+     "invalid": 0,
+     "flagged": 1,
+     "missed": 0,
+     "over": 1
+    },
+    "value_domain": {
+     "total": 11,
+     "invalid": 1,
+     "flagged": 6,
+     "missed": 0,
+     "over": 5
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 24,
+    "error_after": 14,
+    "changed_result": 2
+   },
+   "gold_total": 40,
+   "t_drift_check_s": 0.0099,
+   "t_incremental_s": 0.0484,
+   "t_full_explore_s": 0.0185,
+   "t_initial_explore_s": 0.0267,
+   "tables": 2,
+   "inferred_fks": 1
+  },
+  {
+   "db": "poker_player",
+   "mutation": "rename_parent_table",
+   "class": "DDL",
+   "applied": true,
+   "detail": "people -> people_v2",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 table(s) added, 1 table(s) dropped.",
+   "hypotheses_total": 14,
+   "truly_invalid": 7,
+   "flagged_stale": 7,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 2,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 11,
+     "invalid": 5,
+     "flagged": 5,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 12,
+    "error_after": 28
+   },
+   "gold_total": 40,
+   "t_drift_check_s": 0.0074,
+   "t_incremental_s": 0.0443,
+   "t_full_explore_s": 0.0236,
+   "t_initial_explore_s": 0.021,
+   "tables": 2,
+   "inferred_fks": 1
+  },
+  {
+   "db": "poker_player",
+   "mutation": "drop_nonkey_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "drop people.Name",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) dropped.",
+   "hypotheses_total": 14,
+   "truly_invalid": 1,
+   "flagged_stale": 7,
+   "missed": 0,
+   "over_invalidated": 6,
+   "by_kind": {
+    "primary_key": {
+     "total": 2,
+     "invalid": 0,
+     "flagged": 1,
+     "missed": 0,
+     "over": 1
+    },
+    "value_domain": {
+     "total": 11,
+     "invalid": 1,
+     "flagged": 5,
+     "missed": 0,
+     "over": 4
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 0,
+     "flagged": 1,
+     "missed": 0,
+     "over": 1
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 26,
+    "error_after": 14
+   },
+   "gold_total": 40,
+   "t_drift_check_s": 0.0063,
+   "t_incremental_s": 0.0377,
+   "t_full_explore_s": 0.0179,
+   "t_initial_explore_s": 0.017,
+   "tables": 2,
+   "inferred_fks": 1
+  },
+  {
+   "db": "poker_player",
+   "mutation": "add_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "add poker_player.argus_new_col",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) added.",
+   "hypotheses_total": 14,
+   "truly_invalid": 0,
+   "flagged_stale": 0,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 2,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 11,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 40
+   },
+   "gold_total": 40,
+   "t_drift_check_s": 0.0063,
+   "t_incremental_s": 0.038,
+   "t_full_explore_s": 0.0194,
+   "t_initial_explore_s": 0.0226,
+   "tables": 2,
+   "inferred_fks": 1
+  },
+  {
+   "db": "poker_player",
+   "mutation": "recode_category",
+   "class": "DATA",
+   "applied": true,
+   "detail": "recode people.Height (x -> UPPER(x)||'_V2')",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 14,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 2,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 11,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|people.Height"
+   ],
+   "gold": {
+    "same_result": 38,
+    "changed_result": 2
+   },
+   "gold_total": 40,
+   "t_drift_check_s": 0.0067,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0201,
+   "t_initial_explore_s": 0.0191,
+   "tables": 2,
+   "inferred_fks": 1
+  },
+  {
+   "db": "poker_player",
+   "mutation": "rescale_numeric",
+   "class": "DATA",
+   "applied": true,
+   "detail": "rescale poker_player.Money_Rank x100",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 14,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 2,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 11,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|poker_player.Money_Rank"
+   ],
+   "gold": {
+    "same_result": 36,
+    "changed_result": 4
+   },
+   "gold_total": 40,
+   "t_drift_check_s": 0.0064,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0193,
+   "t_initial_explore_s": 0.0197,
+   "tables": 2,
+   "inferred_fks": 1
+  },
+  {
+   "db": "poker_player",
+   "mutation": "orphan_children",
+   "class": "DATA",
+   "applied": true,
+   "detail": "orphan 30% of poker_player.People_ID",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 14,
+   "truly_invalid": 0,
+   "flagged_stale": 0,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 2,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 11,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 40
+   },
+   "gold_total": 40,
+   "t_drift_check_s": 0.0046,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0177,
+   "t_initial_explore_s": 0.0211,
+   "tables": 2,
+   "inferred_fks": 1
+  },
+  {
+   "db": "poker_player",
+   "mutation": "new_category_value",
+   "class": "DATA",
+   "applied": true,
+   "detail": "30% of people.Height -> 'ARGUS_NEW_VALUE'",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 14,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 2,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 11,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|people.Height"
+   ],
+   "gold": {
+    "same_result": 36,
+    "changed_result": 4
+   },
+   "gold_total": 40,
+   "t_drift_check_s": 0.0071,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0224,
+   "t_initial_explore_s": 0.0186,
+   "tables": 2,
+   "inferred_fks": 1
+  },
+  {
+   "db": "real_estate_properties",
+   "mutation": "noop",
+   "class": "DATA",
+   "applied": true,
+   "detail": "no change (control)",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 31,
+   "truly_invalid": 0,
+   "flagged_stale": 0,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 4,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 4,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 23,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 4
+   },
+   "gold_total": 4,
+   "t_drift_check_s": 0.0091,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0424,
+   "t_initial_explore_s": 0.0818,
+   "tables": 5,
+   "inferred_fks": 4
+  },
+  {
+   "db": "real_estate_properties",
+   "mutation": "rename_fk_child_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "Other_Available_Features.feature_type_code -> feature_type_code_v2",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) added, 1 column(s) dropped.",
+   "hypotheses_total": 31,
+   "truly_invalid": 2,
+   "flagged_stale": 7,
+   "missed": 0,
+   "over_invalidated": 5,
+   "by_kind": {
+    "primary_key": {
+     "total": 4,
+     "invalid": 0,
+     "flagged": 1,
+     "missed": 0,
+     "over": 1
+    },
+    "foreign_key": {
+     "total": 4,
+     "invalid": 1,
+     "flagged": 2,
+     "missed": 0,
+     "over": 1
+    },
+    "value_domain": {
+     "total": 23,
+     "invalid": 1,
+     "flagged": 4,
+     "missed": 0,
+     "over": 3
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 3,
+    "error_after": 1
+   },
+   "gold_total": 4,
+   "t_drift_check_s": 0.0146,
+   "t_incremental_s": 0.0751,
+   "t_full_explore_s": 0.0562,
+   "t_initial_explore_s": 0.0445,
+   "tables": 5,
+   "inferred_fks": 4
+  },
+  {
+   "db": "real_estate_properties",
+   "mutation": "rename_parent_table",
+   "class": "DDL",
+   "applied": true,
+   "detail": "Ref_Feature_Types -> Ref_Feature_Types_v2",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 table(s) added, 1 table(s) dropped.",
+   "hypotheses_total": 31,
+   "truly_invalid": 4,
+   "flagged_stale": 4,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 4,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 4,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 23,
+     "invalid": 2,
+     "flagged": 2,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 3,
+    "error_after": 1
+   },
+   "gold_total": 4,
+   "t_drift_check_s": 0.0165,
+   "t_incremental_s": 0.0988,
+   "t_full_explore_s": 0.0605,
+   "t_initial_explore_s": 0.0478,
+   "tables": 5,
+   "inferred_fks": 4
+  },
+  {
+   "db": "real_estate_properties",
+   "mutation": "drop_nonkey_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "drop Properties.vendor_requested_price",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) dropped.",
+   "hypotheses_total": 31,
+   "truly_invalid": 1,
+   "flagged_stale": 15,
+   "missed": 0,
+   "over_invalidated": 14,
+   "by_kind": {
+    "primary_key": {
+     "total": 4,
+     "invalid": 0,
+     "flagged": 1,
+     "missed": 0,
+     "over": 1
+    },
+    "foreign_key": {
+     "total": 4,
+     "invalid": 0,
+     "flagged": 2,
+     "missed": 0,
+     "over": 2
+    },
+    "value_domain": {
+     "total": 23,
+     "invalid": 1,
+     "flagged": 12,
+     "missed": 0,
+     "over": 11
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 4
+   },
+   "gold_total": 4,
+   "t_drift_check_s": 0.0241,
+   "t_incremental_s": 0.1054,
+   "t_full_explore_s": 0.0531,
+   "t_initial_explore_s": 0.069,
+   "tables": 5,
+   "inferred_fks": 4
+  },
+  {
+   "db": "real_estate_properties",
+   "mutation": "add_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "add Other_Available_Features.argus_new_col",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) added.",
+   "hypotheses_total": 31,
+   "truly_invalid": 0,
+   "flagged_stale": 0,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 4,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 4,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 23,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 4
+   },
+   "gold_total": 4,
+   "t_drift_check_s": 0.0163,
+   "t_incremental_s": 0.0876,
+   "t_full_explore_s": 0.053,
+   "t_initial_explore_s": 0.0505,
+   "tables": 5,
+   "inferred_fks": 4
+  },
+  {
+   "db": "real_estate_properties",
+   "mutation": "recode_category",
+   "class": "DATA",
+   "applied": true,
+   "detail": "recode Other_Available_Features.feature_name (x -> UPPER(x)||'_V2')",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 31,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 4,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 4,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 23,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|Other_Available_Features.feature_name"
+   ],
+   "gold": {
+    "same_result": 3,
+    "changed_result": 1
+   },
+   "gold_total": 4,
+   "t_drift_check_s": 0.0129,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0517,
+   "t_initial_explore_s": 0.048,
+   "tables": 5,
+   "inferred_fks": 4
+  },
+  {
+   "db": "real_estate_properties",
+   "mutation": "rescale_numeric",
+   "class": "DATA",
+   "applied": true,
+   "detail": "rescale Properties.room_count x100",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 31,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 4,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 4,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 23,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|Properties.room_count"
+   ],
+   "gold": {
+    "same_result": 4
+   },
+   "gold_total": 4,
+   "t_drift_check_s": 0.015,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0407,
+   "t_initial_explore_s": 0.0481,
+   "tables": 5,
+   "inferred_fks": 4
+  },
+  {
+   "db": "real_estate_properties",
+   "mutation": "orphan_children",
+   "class": "DATA",
+   "applied": true,
+   "detail": "orphan 30% of Other_Available_Features.feature_type_code",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 31,
+   "truly_invalid": 2,
+   "flagged_stale": 0,
+   "missed": 2,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 4,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 4,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 23,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "foreign_key|Other_Available_Features.feature_type_code->Ref_Feature_Types.feature_type_code",
+    "value_domain|Other_Available_Features.feature_type_code"
+   ],
+   "gold": {
+    "same_result": 3,
+    "changed_result": 1
+   },
+   "gold_total": 4,
+   "t_drift_check_s": 0.0128,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0426,
+   "t_initial_explore_s": 0.0384,
+   "tables": 5,
+   "inferred_fks": 4
+  },
+  {
+   "db": "real_estate_properties",
+   "mutation": "new_category_value",
+   "class": "DATA",
+   "applied": true,
+   "detail": "30% of Other_Available_Features.feature_name -> 'ARGUS_NEW_VALUE'",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 31,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 4,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 4,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 23,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|Other_Available_Features.feature_name"
+   ],
+   "gold": {
+    "same_result": 3,
+    "changed_result": 1
+   },
+   "gold_total": 4,
+   "t_drift_check_s": 0.0115,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.046,
+   "t_initial_explore_s": 0.0499,
+   "tables": 5,
+   "inferred_fks": 4
+  },
+  {
+   "db": "singer",
+   "mutation": "noop",
+   "class": "DATA",
+   "applied": true,
+   "detail": "no change (control)",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 13,
+   "truly_invalid": 0,
+   "flagged_stale": 0,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 2,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 10,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 30
+   },
+   "gold_total": 30,
+   "t_drift_check_s": 0.0043,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.042,
+   "t_initial_explore_s": 0.0225,
+   "tables": 2,
+   "inferred_fks": 1
+  },
+  {
+   "db": "singer",
+   "mutation": "rename_fk_child_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "song.Singer_ID -> Singer_ID_v2",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) added, 1 column(s) dropped.",
+   "hypotheses_total": 13,
+   "truly_invalid": 2,
+   "flagged_stale": 7,
+   "missed": 0,
+   "over_invalidated": 5,
+   "by_kind": {
+    "primary_key": {
+     "total": 2,
+     "invalid": 0,
+     "flagged": 1,
+     "missed": 0,
+     "over": 1
+    },
+    "value_domain": {
+     "total": 10,
+     "invalid": 1,
+     "flagged": 5,
+     "missed": 0,
+     "over": 4
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 20,
+    "error_after": 8,
+    "changed_result": 2
+   },
+   "gold_total": 30,
+   "t_drift_check_s": 0.0076,
+   "t_incremental_s": 0.0367,
+   "t_full_explore_s": 0.0183,
+   "t_initial_explore_s": 0.0153,
+   "tables": 2,
+   "inferred_fks": 1
+  },
+  {
+   "db": "singer",
+   "mutation": "rename_parent_table",
+   "class": "DDL",
+   "applied": true,
+   "detail": "singer -> singer_v2",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 table(s) added, 1 table(s) dropped.",
+   "hypotheses_total": 13,
+   "truly_invalid": 7,
+   "flagged_stale": 7,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 2,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 10,
+     "invalid": 5,
+     "flagged": 5,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "error_after": 30
+   },
+   "gold_total": 30,
+   "t_drift_check_s": 0.0085,
+   "t_incremental_s": 0.037,
+   "t_full_explore_s": 0.0186,
+   "t_initial_explore_s": 0.0159,
+   "tables": 2,
+   "inferred_fks": 1
+  },
+  {
+   "db": "singer",
+   "mutation": "drop_nonkey_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "drop singer.Citizenship",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) dropped.",
+   "hypotheses_total": 13,
+   "truly_invalid": 1,
+   "flagged_stale": 7,
+   "missed": 0,
+   "over_invalidated": 6,
+   "by_kind": {
+    "primary_key": {
+     "total": 2,
+     "invalid": 0,
+     "flagged": 1,
+     "missed": 0,
+     "over": 1
+    },
+    "value_domain": {
+     "total": 10,
+     "invalid": 1,
+     "flagged": 5,
+     "missed": 0,
+     "over": 4
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 0,
+     "flagged": 1,
+     "missed": 0,
+     "over": 1
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 18,
+    "error_after": 12
+   },
+   "gold_total": 30,
+   "t_drift_check_s": 0.0074,
+   "t_incremental_s": 0.0359,
+   "t_full_explore_s": 0.0164,
+   "t_initial_explore_s": 0.0174,
+   "tables": 2,
+   "inferred_fks": 1
+  },
+  {
+   "db": "singer",
+   "mutation": "add_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "add song.argus_new_col",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) added.",
+   "hypotheses_total": 13,
+   "truly_invalid": 0,
+   "flagged_stale": 0,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 2,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 10,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 30
+   },
+   "gold_total": 30,
+   "t_drift_check_s": 0.006,
+   "t_incremental_s": 0.0394,
+   "t_full_explore_s": 0.0172,
+   "t_initial_explore_s": 0.0187,
+   "tables": 2,
+   "inferred_fks": 1
+  },
+  {
+   "db": "singer",
+   "mutation": "recode_category",
+   "class": "DATA",
+   "applied": true,
+   "detail": "recode song.Sales (x -> UPPER(x)||'_V2')",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 13,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 2,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 10,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|song.Sales"
+   ],
+   "gold": {
+    "same_result": 28,
+    "changed_result": 2
+   },
+   "gold_total": 30,
+   "t_drift_check_s": 0.0054,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0203,
+   "t_initial_explore_s": 0.0189,
+   "tables": 2,
+   "inferred_fks": 1
+  },
+  {
+   "db": "singer",
+   "mutation": "rescale_numeric",
+   "class": "DATA",
+   "applied": true,
+   "detail": "rescale singer.Net_Worth_Millions x100",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 13,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 2,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 10,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|singer.Net_Worth_Millions"
+   ],
+   "gold": {
+    "same_result": 28,
+    "changed_result": 2
+   },
+   "gold_total": 30,
+   "t_drift_check_s": 0.0078,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0228,
+   "t_initial_explore_s": 0.0229,
+   "tables": 2,
+   "inferred_fks": 1
+  },
+  {
+   "db": "singer",
+   "mutation": "orphan_children",
+   "class": "DATA",
+   "applied": true,
+   "detail": "orphan 30% of song.Singer_ID",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 13,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 2,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 10,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|song.Singer_ID"
+   ],
+   "gold": {
+    "same_result": 24,
+    "changed_result": 6
+   },
+   "gold_total": 30,
+   "t_drift_check_s": 0.0049,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0164,
+   "t_initial_explore_s": 0.0152,
+   "tables": 2,
+   "inferred_fks": 1
+  },
+  {
+   "db": "singer",
+   "mutation": "new_category_value",
+   "class": "DATA",
+   "applied": true,
+   "detail": "30% of song.Sales -> 'ARGUS_NEW_VALUE'",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 13,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 2,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 10,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|song.Sales"
+   ],
+   "gold": {
+    "same_result": 26,
+    "changed_result": 4
+   },
+   "gold_total": 30,
+   "t_drift_check_s": 0.0064,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0172,
+   "t_initial_explore_s": 0.0161,
+   "tables": 2,
+   "inferred_fks": 1
+  },
+  {
+   "db": "student_transcripts_tracking",
+   "mutation": "noop",
+   "class": "DATA",
+   "applied": true,
+   "detail": "no change (control)",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 69,
+   "truly_invalid": 0,
+   "flagged_stale": 0,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 10,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 12,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 47,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 78
+   },
+   "gold_total": 78,
+   "t_drift_check_s": 0.0183,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0787,
+   "t_initial_explore_s": 0.08,
+   "tables": 11,
+   "inferred_fks": 12
+  },
+  {
+   "db": "student_transcripts_tracking",
+   "mutation": "rename_fk_child_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "Sections.course_id -> course_id_v2",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) added, 1 column(s) dropped.",
+   "hypotheses_total": 69,
+   "truly_invalid": 2,
+   "flagged_stale": 6,
+   "missed": 0,
+   "over_invalidated": 4,
+   "by_kind": {
+    "primary_key": {
+     "total": 10,
+     "invalid": 0,
+     "flagged": 1,
+     "missed": 0,
+     "over": 1
+    },
+    "foreign_key": {
+     "total": 12,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 47,
+     "invalid": 1,
+     "flagged": 4,
+     "missed": 0,
+     "over": 3
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 76,
+    "error_after": 2
+   },
+   "gold_total": 78,
+   "t_drift_check_s": 0.0228,
+   "t_incremental_s": 0.1357,
+   "t_full_explore_s": 0.0861,
+   "t_initial_explore_s": 0.0816,
+   "tables": 11,
+   "inferred_fks": 12
+  },
+  {
+   "db": "student_transcripts_tracking",
+   "mutation": "rename_parent_table",
+   "class": "DDL",
+   "applied": true,
+   "detail": "Courses -> Courses_v2",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 table(s) added, 1 table(s) dropped.",
+   "hypotheses_total": 69,
+   "truly_invalid": 6,
+   "flagged_stale": 6,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 10,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 12,
+     "invalid": 2,
+     "flagged": 2,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 47,
+     "invalid": 3,
+     "flagged": 3,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 68,
+    "error_after": 10
+   },
+   "gold_total": 78,
+   "t_drift_check_s": 0.0197,
+   "t_incremental_s": 0.1405,
+   "t_full_explore_s": 0.09,
+   "t_initial_explore_s": 0.0831,
+   "tables": 11,
+   "inferred_fks": 12
+  },
+  {
+   "db": "student_transcripts_tracking",
+   "mutation": "drop_nonkey_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "drop Departments.department_description",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) dropped.",
+   "hypotheses_total": 69,
+   "truly_invalid": 1,
+   "flagged_stale": 5,
+   "missed": 0,
+   "over_invalidated": 4,
+   "by_kind": {
+    "primary_key": {
+     "total": 10,
+     "invalid": 0,
+     "flagged": 1,
+     "missed": 0,
+     "over": 1
+    },
+    "foreign_key": {
+     "total": 12,
+     "invalid": 0,
+     "flagged": 1,
+     "missed": 0,
+     "over": 1
+    },
+    "value_domain": {
+     "total": 47,
+     "invalid": 1,
+     "flagged": 3,
+     "missed": 0,
+     "over": 2
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 76,
+    "error_after": 2
+   },
+   "gold_total": 78,
+   "t_drift_check_s": 0.0492,
+   "t_incremental_s": 0.148,
+   "t_full_explore_s": 0.0865,
+   "t_initial_explore_s": 0.1056,
+   "tables": 11,
+   "inferred_fks": 12
+  },
+  {
+   "db": "student_transcripts_tracking",
+   "mutation": "add_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "add Sections.argus_new_col",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) added.",
+   "hypotheses_total": 69,
+   "truly_invalid": 0,
+   "flagged_stale": 0,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 10,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 12,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 47,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 78
+   },
+   "gold_total": 78,
+   "t_drift_check_s": 0.0228,
+   "t_incremental_s": 0.1368,
+   "t_full_explore_s": 0.0852,
+   "t_initial_explore_s": 0.0853,
+   "tables": 11,
+   "inferred_fks": 12
+  },
+  {
+   "db": "student_transcripts_tracking",
+   "mutation": "recode_category",
+   "class": "DATA",
+   "applied": true,
+   "detail": "recode Addresses.line_1 (x -> UPPER(x)||'_V2')",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 69,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 10,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 12,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 47,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|Addresses.line_1"
+   ],
+   "gold": {
+    "changed_result": 4,
+    "same_result": 74
+   },
+   "gold_total": 78,
+   "t_drift_check_s": 0.0221,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0899,
+   "t_initial_explore_s": 0.0873,
+   "tables": 11,
+   "inferred_fks": 12
+  },
+  {
+   "db": "student_transcripts_tracking",
+   "mutation": "rescale_numeric",
+   "applied": false,
+   "detail": null
+  },
+  {
+   "db": "student_transcripts_tracking",
+   "mutation": "orphan_children",
+   "class": "DATA",
+   "applied": true,
+   "detail": "orphan 30% of Sections.course_id",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 69,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 10,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 12,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 47,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|Sections.course_id"
+   ],
+   "gold": {
+    "same_result": 76,
+    "changed_result": 2
+   },
+   "gold_total": 78,
+   "t_drift_check_s": 0.0197,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0845,
+   "t_initial_explore_s": 0.0859,
+   "tables": 11,
+   "inferred_fks": 12
+  },
+  {
+   "db": "student_transcripts_tracking",
+   "mutation": "new_category_value",
+   "class": "DATA",
+   "applied": true,
+   "detail": "30% of Addresses.line_1 -> 'ARGUS_NEW_VALUE'",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 69,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 10,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 12,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 47,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|Addresses.line_1"
+   ],
+   "gold": {
+    "changed_result": 4,
+    "same_result": 74
+   },
+   "gold_total": 78,
+   "t_drift_check_s": 0.026,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0829,
+   "t_initial_explore_s": 0.1044,
+   "tables": 11,
+   "inferred_fks": 12
+  },
+  {
+   "db": "tvshow",
+   "mutation": "noop",
+   "class": "DATA",
+   "applied": true,
+   "detail": "no change (control)",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 28,
+   "truly_invalid": 0,
+   "flagged_stale": 0,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 25,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 62
+   },
+   "gold_total": 62,
+   "t_drift_check_s": 0.0073,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0499,
+   "t_initial_explore_s": 0.0312,
+   "tables": 3,
+   "inferred_fks": 0
+  },
+  {
+   "db": "tvshow",
+   "mutation": "rename_fk_child_col",
+   "applied": false,
+   "detail": null
+  },
+  {
+   "db": "tvshow",
+   "mutation": "rename_parent_table",
+   "applied": false,
+   "detail": null
+  },
+  {
+   "db": "tvshow",
+   "mutation": "drop_nonkey_col",
+   "applied": false,
+   "detail": null
+  },
+  {
+   "db": "tvshow",
+   "mutation": "add_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "add TV_Channel.argus_new_col",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) added.",
+   "hypotheses_total": 28,
+   "truly_invalid": 0,
+   "flagged_stale": 0,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 25,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 62
+   },
+   "gold_total": 62,
+   "t_drift_check_s": 0.007,
+   "t_incremental_s": 0.0529,
+   "t_full_explore_s": 0.0313,
+   "t_initial_explore_s": 0.0377,
+   "tables": 3,
+   "inferred_fks": 0
+  },
+  {
+   "db": "tvshow",
+   "mutation": "recode_category",
+   "class": "DATA",
+   "applied": true,
+   "detail": "recode TV_Channel.Pixel_aspect_ratio_PAR (x -> UPPER(x)||'_V2')",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 28,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 25,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|TV_Channel.Pixel_aspect_ratio_PAR"
+   ],
+   "gold": {
+    "same_result": 60,
+    "changed_result": 2
+   },
+   "gold_total": 62,
+   "t_drift_check_s": 0.0084,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0273,
+   "t_initial_explore_s": 0.0317,
+   "tables": 3,
+   "inferred_fks": 0
+  },
+  {
+   "db": "tvshow",
+   "mutation": "rescale_numeric",
+   "class": "DATA",
+   "applied": true,
+   "detail": "rescale Cartoon.Production_code x100",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 28,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 25,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|Cartoon.Production_code"
+   ],
+   "gold": {
+    "same_result": 60,
+    "changed_result": 2
+   },
+   "gold_total": 62,
+   "t_drift_check_s": 0.0089,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0262,
+   "t_initial_explore_s": 0.0296,
+   "tables": 3,
+   "inferred_fks": 0
+  },
+  {
+   "db": "tvshow",
+   "mutation": "orphan_children",
+   "applied": false,
+   "detail": null
+  },
+  {
+   "db": "tvshow",
+   "mutation": "new_category_value",
+   "class": "DATA",
+   "applied": true,
+   "detail": "30% of TV_Channel.Pixel_aspect_ratio_PAR -> 'ARGUS_NEW_VALUE'",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 28,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 25,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|TV_Channel.Pixel_aspect_ratio_PAR"
+   ],
+   "gold": {
+    "same_result": 60,
+    "changed_result": 2
+   },
+   "gold_total": 62,
+   "t_drift_check_s": 0.0074,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0305,
+   "t_initial_explore_s": 0.0303,
+   "tables": 3,
+   "inferred_fks": 0
+  },
+  {
+   "db": "voter_1",
+   "mutation": "noop",
+   "class": "DATA",
+   "applied": true,
+   "detail": "no change (control)",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 11,
+   "truly_invalid": 0,
+   "flagged_stale": 0,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 7,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 15
+   },
+   "gold_total": 15,
+   "t_drift_check_s": 0.0073,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0309,
+   "t_initial_explore_s": 0.0195,
+   "tables": 3,
+   "inferred_fks": 1
+  },
+  {
+   "db": "voter_1",
+   "mutation": "rename_fk_child_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "VOTES.contestant_number -> contestant_number_v2",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) added, 1 column(s) dropped.",
+   "hypotheses_total": 11,
+   "truly_invalid": 2,
+   "flagged_stale": 7,
+   "missed": 0,
+   "over_invalidated": 5,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 1,
+     "missed": 0,
+     "over": 1
+    },
+    "value_domain": {
+     "total": 7,
+     "invalid": 1,
+     "flagged": 5,
+     "missed": 0,
+     "over": 4
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 10,
+    "error_after": 4,
+    "changed_result": 1
+   },
+   "gold_total": 15,
+   "t_drift_check_s": 0.0083,
+   "t_incremental_s": 0.0368,
+   "t_full_explore_s": 0.0189,
+   "t_initial_explore_s": 0.028,
+   "tables": 3,
+   "inferred_fks": 1
+  },
+  {
+   "db": "voter_1",
+   "mutation": "rename_parent_table",
+   "class": "DDL",
+   "applied": true,
+   "detail": "CONTESTANTS -> CONTESTANTS_v2",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 table(s) added, 1 table(s) dropped.",
+   "hypotheses_total": 11,
+   "truly_invalid": 4,
+   "flagged_stale": 4,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 7,
+     "invalid": 2,
+     "flagged": 2,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 7,
+    "error_after": 8
+   },
+   "gold_total": 15,
+   "t_drift_check_s": 0.0081,
+   "t_incremental_s": 0.0364,
+   "t_full_explore_s": 0.0189,
+   "t_initial_explore_s": 0.0172,
+   "tables": 3,
+   "inferred_fks": 1
+  },
+  {
+   "db": "voter_1",
+   "mutation": "drop_nonkey_col",
+   "applied": false,
+   "detail": "FAILED: error in index idx_VOTES_idx_votes_phone_number after drop column: no such column: phone_number"
+  },
+  {
+   "db": "voter_1",
+   "mutation": "add_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "add VOTES.argus_new_col",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) added.",
+   "hypotheses_total": 11,
+   "truly_invalid": 0,
+   "flagged_stale": 0,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 7,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 15
+   },
+   "gold_total": 15,
+   "t_drift_check_s": 0.0083,
+   "t_incremental_s": 0.032,
+   "t_full_explore_s": 0.0174,
+   "t_initial_explore_s": 0.02,
+   "tables": 3,
+   "inferred_fks": 1
+  },
+  {
+   "db": "voter_1",
+   "mutation": "recode_category",
+   "class": "DATA",
+   "applied": true,
+   "detail": "recode VOTES.phone_number (x -> UPPER(x)||'_V2')",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 11,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 7,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|VOTES.phone_number"
+   ],
+   "gold": {
+    "same_result": 13,
+    "changed_result": 2
+   },
+   "gold_total": 15,
+   "t_drift_check_s": 0.0063,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0186,
+   "t_initial_explore_s": 0.026,
+   "tables": 3,
+   "inferred_fks": 1
+  },
+  {
+   "db": "voter_1",
+   "mutation": "rescale_numeric",
+   "class": "DATA",
+   "applied": true,
+   "detail": "rescale VOTES.phone_number x100",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 11,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 7,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|VOTES.phone_number"
+   ],
+   "gold": {
+    "same_result": 13,
+    "changed_result": 2
+   },
+   "gold_total": 15,
+   "t_drift_check_s": 0.0077,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0169,
+   "t_initial_explore_s": 0.0251,
+   "tables": 3,
+   "inferred_fks": 1
+  },
+  {
+   "db": "voter_1",
+   "mutation": "orphan_children",
+   "class": "DATA",
+   "applied": true,
+   "detail": "orphan 30% of VOTES.contestant_number",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 11,
+   "truly_invalid": 2,
+   "flagged_stale": 0,
+   "missed": 2,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 7,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "foreign_key|VOTES.contestant_number->CONTESTANTS.contestant_number",
+    "value_domain|VOTES.contestant_number"
+   ],
+   "gold": {
+    "same_result": 10,
+    "changed_result": 5
+   },
+   "gold_total": 15,
+   "t_drift_check_s": 0.008,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0183,
+   "t_initial_explore_s": 0.0176,
+   "tables": 3,
+   "inferred_fks": 1
+  },
+  {
+   "db": "voter_1",
+   "mutation": "new_category_value",
+   "class": "DATA",
+   "applied": true,
+   "detail": "30% of VOTES.phone_number -> 'ARGUS_NEW_VALUE'",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 11,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 7,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|VOTES.phone_number"
+   ],
+   "gold": {
+    "same_result": 14,
+    "changed_result": 1
+   },
+   "gold_total": 15,
+   "t_drift_check_s": 0.007,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0181,
+   "t_initial_explore_s": 0.0188,
+   "tables": 3,
+   "inferred_fks": 1
+  },
+  {
+   "db": "world_1",
+   "mutation": "noop",
+   "class": "DATA",
+   "applied": true,
+   "detail": "no change (control)",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 8,
+   "truly_invalid": 0,
+   "flagged_stale": 0,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 2,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 120
+   },
+   "gold_total": 120,
+   "t_drift_check_s": 0.0088,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0725,
+   "t_initial_explore_s": 0.0576,
+   "tables": 3,
+   "inferred_fks": 2
+  },
+  {
+   "db": "world_1",
+   "mutation": "rename_fk_child_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "countrylanguage.CountryCode -> CountryCode_v2",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) added, 1 column(s) dropped, 1 column(s) altered.",
+   "hypotheses_total": 8,
+   "truly_invalid": 2,
+   "flagged_stale": 3,
+   "missed": 0,
+   "over_invalidated": 1,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 2,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 1,
+     "missed": 0,
+     "over": 1
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 66,
+    "error_after": 54
+   },
+   "gold_total": 120,
+   "t_drift_check_s": 0.009,
+   "t_incremental_s": 0.0344,
+   "t_full_explore_s": 0.042,
+   "t_initial_explore_s": 0.0461,
+   "tables": 3,
+   "inferred_fks": 2
+  },
+  {
+   "db": "world_1",
+   "mutation": "rename_parent_table",
+   "class": "DDL",
+   "applied": true,
+   "detail": "country -> country_v2",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 table(s) added, 1 table(s) dropped.",
+   "hypotheses_total": 8,
+   "truly_invalid": 5,
+   "flagged_stale": 5,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 2,
+     "invalid": 2,
+     "flagged": 2,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 3,
+     "invalid": 2,
+     "flagged": 2,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "error_after": 98,
+    "same_result": 22
+   },
+   "gold_total": 120,
+   "t_drift_check_s": 0.0134,
+   "t_incremental_s": 0.0618,
+   "t_full_explore_s": 0.0683,
+   "t_initial_explore_s": 0.0532,
+   "tables": 3,
+   "inferred_fks": 2
+  },
+  {
+   "db": "world_1",
+   "mutation": "drop_nonkey_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "drop city.Name",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) dropped.",
+   "hypotheses_total": 8,
+   "truly_invalid": 0,
+   "flagged_stale": 2,
+   "missed": 0,
+   "over_invalidated": 2,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 1,
+     "missed": 0,
+     "over": 1
+    },
+    "foreign_key": {
+     "total": 2,
+     "invalid": 0,
+     "flagged": 1,
+     "missed": 0,
+     "over": 1
+    },
+    "value_domain": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 110,
+    "error_after": 10
+   },
+   "gold_total": 120,
+   "t_drift_check_s": 0.01,
+   "t_incremental_s": 0.0369,
+   "t_full_explore_s": 0.0484,
+   "t_initial_explore_s": 0.059,
+   "tables": 3,
+   "inferred_fks": 2
+  },
+  {
+   "db": "world_1",
+   "mutation": "add_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "add countrylanguage.argus_new_col",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) added.",
+   "hypotheses_total": 8,
+   "truly_invalid": 0,
+   "flagged_stale": 0,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 2,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 119,
+    "changed_result": 1
+   },
+   "gold_total": 120,
+   "t_drift_check_s": 0.0072,
+   "t_incremental_s": 0.0244,
+   "t_full_explore_s": 0.0802,
+   "t_initial_explore_s": 0.045,
+   "tables": 3,
+   "inferred_fks": 2
+  },
+  {
+   "db": "world_1",
+   "mutation": "recode_category",
+   "class": "DATA",
+   "applied": true,
+   "detail": "recode country.Continent (x -> UPPER(x)||'_V2')",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 8,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 2,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 3,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|country.Continent"
+   ],
+   "gold": {
+    "same_result": 88,
+    "changed_result": 32
+   },
+   "gold_total": 120,
+   "t_drift_check_s": 0.01,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0616,
+   "t_initial_explore_s": 0.0512,
+   "tables": 3,
+   "inferred_fks": 2
+  },
+  {
+   "db": "world_1",
+   "mutation": "rescale_numeric",
+   "class": "DATA",
+   "applied": true,
+   "detail": "rescale countrylanguage.Percentage x100",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 8,
+   "truly_invalid": 0,
+   "flagged_stale": 0,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 2,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 113,
+    "changed_result": 7
+   },
+   "gold_total": 120,
+   "t_drift_check_s": 0.009,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0936,
+   "t_initial_explore_s": 0.0449,
+   "tables": 3,
+   "inferred_fks": 2
+  },
+  {
+   "db": "world_1",
+   "mutation": "orphan_children",
+   "applied": false,
+   "detail": "FAILED: UNIQUE constraint failed: countrylanguage.CountryCode, countrylanguage.Language"
+  },
+  {
+   "db": "world_1",
+   "mutation": "new_category_value",
+   "class": "DATA",
+   "applied": true,
+   "detail": "30% of country.Continent -> 'ARGUS_NEW_VALUE'",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 8,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 3,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 2,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 3,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|country.Continent"
+   ],
+   "gold": {
+    "same_result": 95,
+    "changed_result": 25
+   },
+   "gold_total": 120,
+   "t_drift_check_s": 0.0093,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.0441,
+   "t_initial_explore_s": 0.0487,
+   "tables": 3,
+   "inferred_fks": 2
+  },
+  {
+   "db": "wta_1",
+   "mutation": "noop",
+   "class": "DATA",
+   "applied": true,
+   "detail": "no change (control)",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 18,
+   "truly_invalid": 0,
+   "flagged_stale": 0,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 1,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 16,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 62
+   },
+   "gold_total": 62,
+   "t_drift_check_s": 0.0066,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.4881,
+   "t_initial_explore_s": 0.4305,
+   "tables": 3,
+   "inferred_fks": 1
+  },
+  {
+   "db": "wta_1",
+   "mutation": "rename_fk_child_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "rankings.player_id -> player_id_v2",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) added, 1 column(s) dropped.",
+   "hypotheses_total": 18,
+   "truly_invalid": 1,
+   "flagged_stale": 1,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 1,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 16,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 56,
+    "error_after": 6
+   },
+   "gold_total": 62,
+   "t_drift_check_s": 0.0101,
+   "t_incremental_s": 0.2433,
+   "t_full_explore_s": 0.5039,
+   "t_initial_explore_s": 0.5445,
+   "tables": 3,
+   "inferred_fks": 1
+  },
+  {
+   "db": "wta_1",
+   "mutation": "rename_parent_table",
+   "class": "DDL",
+   "applied": true,
+   "detail": "players -> players_v2",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 table(s) added, 1 table(s) dropped.",
+   "hypotheses_total": 18,
+   "truly_invalid": 3,
+   "flagged_stale": 3,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 1,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 16,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 1,
+     "flagged": 1,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "error_after": 30,
+    "same_result": 32
+   },
+   "gold_total": 62,
+   "t_drift_check_s": 0.0086,
+   "t_incremental_s": 0.168,
+   "t_full_explore_s": 0.4886,
+   "t_initial_explore_s": 0.4678,
+   "tables": 3,
+   "inferred_fks": 1
+  },
+  {
+   "db": "wta_1",
+   "mutation": "drop_nonkey_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "drop players.birth_date",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) dropped.",
+   "hypotheses_total": 18,
+   "truly_invalid": 0,
+   "flagged_stale": 3,
+   "missed": 0,
+   "over_invalidated": 3,
+   "by_kind": {
+    "primary_key": {
+     "total": 1,
+     "invalid": 0,
+     "flagged": 1,
+     "missed": 0,
+     "over": 1
+    },
+    "value_domain": {
+     "total": 16,
+     "invalid": 0,
+     "flagged": 1,
+     "missed": 0,
+     "over": 1
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 0,
+     "flagged": 1,
+     "missed": 0,
+     "over": 1
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 52,
+    "error_after": 10
+   },
+   "gold_total": 62,
+   "t_drift_check_s": 0.0085,
+   "t_incremental_s": 0.1211,
+   "t_full_explore_s": 0.448,
+   "t_initial_explore_s": 0.4703,
+   "tables": 3,
+   "inferred_fks": 1
+  },
+  {
+   "db": "wta_1",
+   "mutation": "add_col",
+   "class": "DDL",
+   "applied": true,
+   "detail": "add rankings.argus_new_col",
+   "drift_detected": true,
+   "drift_summary": "Schema drift detected: 1 column(s) added.",
+   "hypotheses_total": 18,
+   "truly_invalid": 0,
+   "flagged_stale": 0,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 1,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 16,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 62
+   },
+   "gold_total": 62,
+   "t_drift_check_s": 0.0085,
+   "t_incremental_s": 0.4865,
+   "t_full_explore_s": 0.4445,
+   "t_initial_explore_s": 0.4556,
+   "tables": 3,
+   "inferred_fks": 1
+  },
+  {
+   "db": "wta_1",
+   "mutation": "recode_category",
+   "class": "DATA",
+   "applied": true,
+   "detail": "recode matches.year (x -> UPPER(x)||'_V2')",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 18,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 1,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 16,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|matches.year"
+   ],
+   "gold": {
+    "same_result": 54,
+    "changed_result": 8
+   },
+   "gold_total": 62,
+   "t_drift_check_s": 0.0081,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.53,
+   "t_initial_explore_s": 0.4707,
+   "tables": 3,
+   "inferred_fks": 1
+  },
+  {
+   "db": "wta_1",
+   "mutation": "rescale_numeric",
+   "class": "DATA",
+   "applied": true,
+   "detail": "rescale rankings.tours x100",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 18,
+   "truly_invalid": 0,
+   "flagged_stale": 0,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 1,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 16,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 60,
+    "changed_result": 2
+   },
+   "gold_total": 62,
+   "t_drift_check_s": 0.0091,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.4547,
+   "t_initial_explore_s": 0.4828,
+   "tables": 3,
+   "inferred_fks": 1
+  },
+  {
+   "db": "wta_1",
+   "mutation": "orphan_children",
+   "class": "DATA",
+   "applied": true,
+   "detail": "orphan 30% of rankings.player_id",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 18,
+   "truly_invalid": 0,
+   "flagged_stale": 0,
+   "missed": 0,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 1,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 16,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [],
+   "gold": {
+    "same_result": 58,
+    "changed_result": 4
+   },
+   "gold_total": 62,
+   "t_drift_check_s": 0.009,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.4131,
+   "t_initial_explore_s": 0.4579,
+   "tables": 3,
+   "inferred_fks": 1
+  },
+  {
+   "db": "wta_1",
+   "mutation": "new_category_value",
+   "class": "DATA",
+   "applied": true,
+   "detail": "30% of matches.year -> 'ARGUS_NEW_VALUE'",
+   "drift_detected": false,
+   "drift_summary": "No schema drift detected.",
+   "hypotheses_total": 18,
+   "truly_invalid": 1,
+   "flagged_stale": 0,
+   "missed": 1,
+   "over_invalidated": 0,
+   "by_kind": {
+    "primary_key": {
+     "total": 1,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    },
+    "value_domain": {
+     "total": 16,
+     "invalid": 1,
+     "flagged": 0,
+     "missed": 1,
+     "over": 0
+    },
+    "foreign_key": {
+     "total": 1,
+     "invalid": 0,
+     "flagged": 0,
+     "missed": 0,
+     "over": 0
+    }
+   },
+   "missed_examples": [
+    "value_domain|matches.year"
+   ],
+   "gold": {
+    "same_result": 56,
+    "changed_result": 6
+   },
+   "gold_total": 62,
+   "t_drift_check_s": 0.008,
+   "t_incremental_s": null,
+   "t_full_explore_s": 0.4254,
+   "t_initial_explore_s": 0.4065,
+   "tables": 3,
+   "inferred_fks": 1
+  }
+ ]
+}

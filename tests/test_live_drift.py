@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from argus.agents.drift import apply_schema_changes
+from argus.agents.drift import DriftDetector, apply_schema_changes
 from argus.agents.drift_listener import (
     SchemaChange,
     libpq_dsn,
@@ -132,6 +132,45 @@ class TestPreciseStaling:
         self._hyp(memory, "orderXitems.id")
         memory.mark_stale("db", ["order_items"])
         assert memory.hypotheses("db", status=HypothesisStatus.STALE) == []
+
+    def test_only_the_named_column_goes_stale(self, memory):
+        for subject in (
+            "orders",                               # primary key of `orders`
+            "orders.customer_id",                   # the column itself
+            "orders.customer_id->customers.id",     # child side
+            "returns.order_ref->orders.customer_id",  # parent side
+            "orders.store_id->stores.id",           # another column's link
+            "orders.customer_id_old",               # a longer column name
+        ):
+            self._hyp(memory, subject)
+
+        memory.mark_stale_columns("db", [("orders", "customer_id")])
+
+        stale = {h.subject for h in memory.hypotheses("db", status=HypothesisStatus.STALE)}
+        assert stale == {
+            "orders.customer_id",
+            "orders.customer_id->customers.id",
+            "returns.order_ref->orders.customer_id",
+        }
+
+    def test_dropping_one_column_keeps_the_tables_other_links(self, tmp_path, memory):
+        path = build_sales_db(tmp_path / "col.sqlite")
+        database, snapshot = _explored(path, memory)
+        try:
+            links = {r.key for r in snapshot.relationships if r.child_table == "order_items"}
+            assert links == {
+                "order_items.order_id->orders.order_id",
+                "order_items.product_id->products.product_id",
+            }
+            with sqlite3.connect(path) as conn:
+                conn.execute("ALTER TABLE order_items DROP COLUMN product_id")
+            DriftDetector(database, memory).check()
+        finally:
+            database.dispose()
+
+        stale = {h.subject for h in memory.hypotheses(snapshot.database_id, status=HypothesisStatus.STALE)}
+        assert "order_items.product_id->products.product_id" in stale
+        assert "order_items.order_id->orders.order_id" not in stale
 
 
 # ---------------------------------------------------------- targeted refresh
