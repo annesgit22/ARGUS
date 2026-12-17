@@ -187,8 +187,26 @@ class TestNaming:
         assert score >= 0.85
 
     def test_shared_suffix_without_table_agreement(self):
-        # Spider's network_1: Friend.student_id -> Highschooler.ID
-        score = name_similarity("Friend", "student_id", "Highschooler", "ID")
+        # Spider's network_1: Friend.student_id -> Highschooler.ID. Sharing
+        # only "id" is no naming signal; the value overlap has to decide (the
+        # benchmark still finds this link). Scoring it 0.55 produced links
+        # such as BIRD's posts.acceptedanswerid -> posthistory.id.
+        assert name_similarity("Friend", "student_id", "Highschooler", "ID") < 0.2
+        assert name_similarity("posts", "AcceptedAnswerId", "postHistory", "Id") < 0.2
+
+    def test_link_to_prefix_names_the_parent(self):
+        # BIRD's student_club: attendance.link_to_event -> event.event_id
+        assert name_similarity("attendance", "link_to_event", "event", "event_id") >= 0.8
+
+    def test_numbered_slot_names_the_parent(self):
+        # BIRD's european_football_2: Match.home_player_1 -> Player.player_api_id
+        assert name_similarity("Match", "home_player_1", "Player", "player_api_id") >= 0.8
+        # ...but not the slot's coordinate column.
+        assert name_similarity("Match", "home_player_X1", "Player", "id") < 0.2
+
+    def test_shared_suffix_with_a_word_inside_the_table_name(self):
+        # BIRD's superhero: hero_power.hero_id -> superhero.id
+        score = name_similarity("hero_power", "hero_id", "superhero", "id")
         assert 0.4 <= score <= 0.7
 
     def test_own_table_prefix_is_discounted(self):

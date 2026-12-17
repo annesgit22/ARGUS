@@ -515,13 +515,42 @@ class Memory:
         than any subject containing the name, keeps a change to ``order``
         from staling what is known about ``orders``.
         """
-        if not tables:
+        matches = []
+        for table in tables:
+            escaped = _escape_like(table)
+            matches.append((table, f"{escaped}.%", f"%->{escaped}.%"))
+        return self._stale_where(database_id, matches)
+
+    def mark_stale_columns(
+        self, database_id: str, columns: Sequence[tuple[str, str]]
+    ) -> list[int]:
+        """Mark stale only the hypotheses that mention one of these columns.
+
+        ``columns`` are ``(table, column)`` pairs. A column's subjects are
+        ``orders.status`` (the column itself, or a foreign key's child side)
+        and ``...->orders.status`` (the parent side). Beliefs about the rest
+        of the table, such as its other columns and their relationships, are
+        left alone; a primary-key change is reported at table level and goes
+        through :meth:`mark_stale` instead.
+        """
+        matches = []
+        for table, column in columns:
+            name = f"{table}.{column}"
+            escaped = _escape_like(name)
+            matches.append((name, f"{escaped}->%", f"%->{escaped}"))
+        return self._stale_where(database_id, matches)
+
+    def _stale_where(
+        self, database_id: str, matches: Sequence[tuple[str, str, str]]
+    ) -> list[int]:
+        """Stale hypotheses whose subject equals the first item of a match or
+        is LIKE either of the other two (escaped with a backslash)."""
+        if not matches:
             return []
         affected: list[int] = []
         now = utcnow()
         with self._tx() as conn:
-            for table in tables:
-                escaped = table.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            for exact, first, second in matches:
                 rows = conn.execute(
                     """
                     SELECT id FROM hypotheses
@@ -530,13 +559,7 @@ class Memory:
                            OR subject LIKE ? ESCAPE '\\')
                       AND status != ?
                     """,
-                    (
-                        database_id,
-                        table,
-                        f"{escaped}.%",
-                        f"%->{escaped}.%",
-                        HypothesisStatus.STALE.value,
-                    ),
+                    (database_id, exact, first, second, HypothesisStatus.STALE.value),
                 ).fetchall()
                 ids = [int(r["id"]) for r in rows]
                 if not ids:
@@ -649,6 +672,11 @@ class Memory:
             item["tables_used"] = json.loads(item["tables_used"])
             out.append(item)
         return out
+
+
+def _escape_like(text: str) -> str:
+    """Escape LIKE wildcards so a name such as ``order_items`` matches literally."""
+    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
 # ------------------------------------------------------------ deserialisation

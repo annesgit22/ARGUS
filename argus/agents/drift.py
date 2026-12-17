@@ -210,20 +210,28 @@ class DriftDetector:
         if invalidate:
             # A dropped or altered object invalidates knowledge; a purely
             # additive change does not, so added tables/columns are excluded.
+            # A dropped table, or a table-wide change such as a new primary
+            # key, stales the whole table; a dropped or altered column stales
+            # only what mentions that column, so a renamed column (seen as a
+            # drop plus an add) leaves the table's other relationships alone.
             # Hypothesis subjects use bare table names, so the schema prefix
             # PostgreSQL puts on qualified names is stripped.
-            invalidating = {
-                _bare(t)
-                for t in (
-                    *report.dropped_tables,
-                    *(c.rsplit(".", 1)[0] for c in report.dropped_columns),
-                    *(str(c["table"]) for c in report.changed_columns),
-                )
-            }
-            if invalidating:
-                report.invalidated_hypotheses = self.memory.mark_stale(
-                    database_id, sorted(invalidating)
-                )
+            whole_tables = {_bare(t) for t in report.dropped_tables}
+            columns: set[tuple[str, str]] = set()
+            for qualified in report.dropped_columns:
+                table, column = qualified.rsplit(".", 1)
+                columns.add((_bare(table), column))
+            for change in report.changed_columns:
+                table = _bare(str(change["table"]))
+                if change.get("column"):
+                    columns.add((table, str(change["column"])))
+                else:
+                    whole_tables.add(table)
+            columns = {c for c in columns if c[0] not in whole_tables}
+
+            stale = self.memory.mark_stale(database_id, sorted(whole_tables))
+            stale += self.memory.mark_stale_columns(database_id, sorted(columns))
+            report.invalidated_hypotheses = sorted(set(stale))
 
         return report
 

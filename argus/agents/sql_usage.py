@@ -14,9 +14,10 @@ actually equates are reported:
 
 Aliases are resolved per scope (with outer scopes visible to correlated
 subqueries). An unqualified column is resolved when exactly one table in
-its scope has a column of that name. Columns of derived tables and CTEs are
-not traced back to base tables; a pair that cannot be resolved is simply
-not reported, which errs on the side of confirming less.
+its scope has a column of that name. A qualified column of a derived table
+or CTE is traced back to its base table when the derived query passes it
+through unchanged; a pair that cannot be resolved is simply not reported,
+which errs on the side of confirming less.
 """
 
 from __future__ import annotations
@@ -111,8 +112,36 @@ def _table_sources(scope: Scope) -> dict[str, str]:
     }
 
 
+_MAX_DERIVED_DEPTH = 5
+
+
+def _trace_derived(
+    source: object, column: str, schema: dict[str, set[str]], depth: int
+) -> ColumnRef | None:
+    """The base column a derived table or CTE exposes as ``column``.
+
+    Only a plain pass-through is traced (``SELECT customer_id``, ``SELECT
+    o.customer_id AS cid``, or ``SELECT *``); a computed column, a UNION or
+    an aggregate yields ``None``, which errs on the side of confirming less.
+    """
+    if not isinstance(source, Scope) or depth >= _MAX_DERIVED_DEPTH:
+        return None
+    select = source.expression
+    if not isinstance(select, exp.Select):
+        return None
+    for projection in select.expressions:
+        if isinstance(projection, exp.Star):
+            return _resolve(exp.column(column), source, schema, depth + 1)
+        if projection.alias_or_name.lower() == column:
+            return _resolve(_unwrap(projection), source, schema, depth + 1)
+    return None
+
+
 def _resolve(
-    node: exp.Expression | None, scope: Scope, schema: dict[str, set[str]]
+    node: exp.Expression | None,
+    scope: Scope,
+    schema: dict[str, set[str]],
+    depth: int = 0,
 ) -> ColumnRef | None:
     if not isinstance(node, exp.Column) or not node.name:
         return None
@@ -125,14 +154,22 @@ def _resolve(
         if qualifier:
             if qualifier in tables:
                 return tables[qualifier], column
-            if qualifier in {a.lower() for a in current.sources}:
-                return None  # a derived table or CTE: not traced further
+            sources = {a.lower(): s for a, s in current.sources.items()}
+            if qualifier in sources:
+                # A derived table or CTE: follow the column into its SELECT.
+                return _trace_derived(sources[qualifier], column, schema, depth)
         else:
             owners = {t for t in tables.values() if column in schema.get(t, set())}
             if len(owners) == 1:
                 return owners.pop(), column
             if len(owners) > 1:
                 return None  # ambiguous
+            if not tables and len(current.sources) == 1:
+                # The scope reads a single derived table or CTE.
+                (source,) = current.sources.values()
+                traced = _trace_derived(source, column, schema, depth)
+                if traced is not None:
+                    return traced
         current = current.parent
     return None
 
