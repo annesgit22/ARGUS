@@ -12,3 +12,4 @@ venv/
 reports/
 
 data/
+.env.example2
