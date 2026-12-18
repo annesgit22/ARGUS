@@ -316,9 +316,10 @@ class SchemaRetriever:
             lines.append("RELATIONSHIPS (confidence in brackets):")
             for rel in context.relationships:
                 tag = "declared" if rel.declared else f"inferred {rel.confidence:.2f}"
+                hint = f"  -- {rel.join_hint}" if rel.join_hint else ""
                 lines.append(
                     f"  {rel.child_table}.{rel.child_column} -> "
-                    f"{rel.parent_table}.{rel.parent_column}  [{tag}]"
+                    f"{rel.parent_table}.{rel.parent_column}  [{tag}]{hint}"
                 )
             lines.append("")
 

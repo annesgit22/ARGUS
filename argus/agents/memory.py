@@ -728,6 +728,7 @@ def snapshot_from_dict(data: dict[str, Any]) -> SchemaSnapshot:
             name_similarity=r.get("name_similarity"),
             sampled=r.get("sampled", False),
             notes=r.get("notes", ""),
+            join_hint=r.get("join_hint", ""),
         )
         for r in data.get("relationships", [])
     ]

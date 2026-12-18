@@ -52,6 +52,9 @@ the example values.
 still appear (words like "all", "including those with none", "even if").
 - If a column in the schema already represents the exact value being asked for, \
 select it directly rather than recomputing an equivalent expression yourself.
+- Return exactly the columns the question asks for, and nothing else. Do not \
+add helper columns such as the count or score used to rank or filter: for \
+"which X has the most Y", select only X.
 
 Respond with a single JSON object and nothing else:
 {{

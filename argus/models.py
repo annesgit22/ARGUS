@@ -151,6 +151,9 @@ class Relationship:
     name_similarity: float | None = None
     sampled: bool = False
     notes: str = ""
+    #: How to write the join when a plain ``=`` would miss matches, e.g. keys
+    #: that agree only after case folding. Shown to the SQL generator.
+    join_hint: str = ""
 
     @property
     def key(self) -> str:
@@ -182,6 +185,7 @@ class Relationship:
             ),
             "sampled": self.sampled,
             "notes": self.notes,
+            "join_hint": self.join_hint,
         }
 
 

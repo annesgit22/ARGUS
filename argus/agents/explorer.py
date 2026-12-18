@@ -684,7 +684,52 @@ class Explorer:
                 if rel.key.lower() not in known:
                     known.add(rel.key.lower())
                     inferred.append(rel)
+        for rel in inferred:
+            self._annotate_join_hint(rel)
         return inferred
+
+    _JOIN_HINT_SAMPLE = 500
+
+    def _annotate_join_hint(self, rel: Relationship) -> None:
+        """Record how to write the join when a plain ``=`` would miss matches.
+
+        Inference compares normalised values (trimmed, case-folded), so it
+        finds ``cities.country_code = 'ab1'`` -> ``countries.code = 'AB1'``.
+        The SQL generator would write ``=`` and match nothing. Text keys are
+        re-checked with the database's own ``=``; if they agree only after
+        ``LOWER(TRIM(...))``, that is written into the relationship.
+        """
+        child = self._tables_by_name.get(rel.child_table.lower())
+        parent = self._tables_by_name.get(rel.parent_table.lower())
+        if child is None or parent is None:
+            return
+        ccol, pcol = child.column(rel.child_column), parent.column(rel.parent_column)
+        if ccol is None or pcol is None:
+            return
+        if type_family(ccol.data_type) != "text" or type_family(pcol.data_type) != "text":
+            return
+        dialect = self.db.dialect
+        c, p = quote_identifier(ccol.name, dialect), quote_identifier(pcol.name, dialect)
+        parent_sql = self._qualified(parent)
+        sql = (
+            f"WITH s AS (SELECT DISTINCT {c} AS v FROM {self._qualified(child)} "
+            f"WHERE {c} IS NOT NULL LIMIT {self._JOIN_HINT_SAMPLE}) "
+            f"SELECT COUNT(*), "
+            f"SUM(CASE WHEN v IN (SELECT {p} FROM {parent_sql}) THEN 1 ELSE 0 END), "
+            f"SUM(CASE WHEN LOWER(TRIM(v)) IN (SELECT LOWER(TRIM({p})) FROM {parent_sql}) "
+            f"THEN 1 ELSE 0 END) FROM s"
+        )
+        result = self.db.execute(sql, row_limit=1)
+        if not result.ok or not result.rows:
+            return
+        total, exact, folded = (int(v or 0) for v in result.rows[0])
+        bar = self.settings.min_inclusion
+        if total and exact / total < bar <= folded / total:
+            rel.join_hint = (
+                f"values match only ignoring letter case and spaces; join with "
+                f"LOWER(TRIM({rel.child_table}.{ccol.name})) = "
+                f"LOWER(TRIM({rel.parent_table}.{pcol.name}))"
+            )
 
     def _infer_single_column(
         self,

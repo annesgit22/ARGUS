@@ -76,6 +76,39 @@ def _postgres_available() -> bool:
         return False
 
 
+class TestJoinHints:
+    """Keys that match only after normalisation carry a join hint for the LLM."""
+
+    def _db(self, tmp_path: Path, child_codes: list[str]) -> Path:
+        return _build(
+            tmp_path / "hint.sqlite",
+            [
+                "CREATE TABLE countries (code TEXT PRIMARY KEY, name TEXT)",
+                "CREATE TABLE cities (id INTEGER PRIMARY KEY, country_code TEXT)",
+            ],
+            {
+                "countries": [(f"AB{i}", f"country{i}") for i in range(1, 101)],
+                "cities": [(i, child_codes[i % len(child_codes)]) for i in range(300)],
+            },
+        )
+
+    def test_case_mismatch_gets_a_hint_in_the_rendered_schema(self, tmp_path):
+        from argus.agents.retriever import SchemaRetriever
+
+        path = self._db(tmp_path, [f"ab{i}" for i in range(1, 51)])
+        keys, snapshot = _explore(path)
+        rel = next(r for r in snapshot.relationships if r.key == "cities.country_code->countries.code")
+        assert "LOWER(TRIM(cities.country_code)) = LOWER(TRIM(countries.code))" in rel.join_hint
+        retriever = SchemaRetriever(snapshot)
+        assert rel.join_hint in retriever.render_schema(retriever.retrieve("cities per country"))
+
+    def test_exact_match_gets_no_hint(self, tmp_path):
+        path = self._db(tmp_path, [f"AB{i}" for i in range(1, 51)])
+        keys, snapshot = _explore(path)
+        rel = next(r for r in snapshot.relationships if r.key == "cities.country_code->countries.code")
+        assert rel.join_hint == ""
+
+
 # ------------------------------------------------------------------- 5.1
 
 
